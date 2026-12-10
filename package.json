@@ -4,14 +4,21 @@
   "description": "An enterprise-style test automation framework for Salesforce Lightning, built with Playwright and TypeScript.",
   "main": "index.js",
   "scripts": {
-  "test": "playwright test",
-  "report": "playwright show-report"
-},
-  "keywords": ["salesforce", "playwright", "typescript", "automation", "testing"],
+    "test": "playwright test",
+    "report": "playwright show-report"
+  },
+  "keywords": [
+    "salesforce",
+    "playwright",
+    "typescript",
+    "automation",
+    "testing"
+  ],
   "author": "Pratyush Yadav",
   "license": "ISC",
   "devDependencies": {
     "@playwright/test": "^1.64.1",
-    "@types/node": "^26.6.6"
+    "@types/node": "^26.6.6",
+    "dotenv": "^18.0.10"
   }
 }
