@@ -9,7 +9,7 @@
 
 // `test` declares a test, `expect` checks a result. Both come from OUR fixtures
 // file (not '@playwright/test'), because only our `test` knows `loginPage`.
-import { test, expect } from '../fixtures/fixtures';
+import { test, expect } from '../../fixtures/fixtures';
 
 // `test('name', async ({ page, loginPage }) => { ... })`: a test with a readable name.
 // The curly brackets list the fixtures this test asks for, by name:
