@@ -3,20 +3,21 @@
 // -----------------------------------------------------------------------------
 // These tests never log in, so they don't need the key card and run in CI.
 // They use the LoginPage page object: the test says WHAT, LoginPage knows HOW.
-// Every test follows the same 3 parts: set up (open the page) → act → check.
+// Set up is done by the `loginPage` fixture (fixtures/fixtures.ts): each test
+// starts already on the login screen, so it only does: act → check.
 // =============================================================================
 
-// `test` declares a test, `expect` checks a result.
-import { test, expect } from '@playwright/test';
-// Our own page object. `../` = go up one folder (from tests/ to the project root).
-import { LoginPage } from '../pages/LoginPage';
+// `test` declares a test, `expect` checks a result. Both come from OUR fixtures
+// file (not '@playwright/test'), because only our `test` knows `loginPage`.
+import { test, expect } from '../fixtures/fixtures';
 
-// `test('name', async ({ page }) => { ... })`: a test with a readable name.
-// Playwright gives each test its own fresh browser tab (`page`).
-test('Login Page Test', async ({ page }) => {
-    // Build the page object for this test's tab.
-    const loginPage = new LoginPage(page);
-    await loginPage.goto();
+// `test('name', async ({ page, loginPage }) => { ... })`: a test with a readable name.
+// The curly brackets list the fixtures this test asks for, by name:
+//   page      = the fresh browser tab (built into Playwright)
+//   loginPage = our fixture: LoginPage built for that SAME tab, login screen open
+// Tests still need `page` to check the tab itself (title, URL) or to find
+// elements that aren't in LoginPage.
+test('Login Page Test', async ({ page, loginPage }) => {
     // The browser tab's title contains "Salesforce" (a regex: /Salesforce/).
     await expect(page).toHaveTitle(/Salesforce/)
     // The key elements are on screen. `toBeVisible` keeps retrying for up to
@@ -25,9 +26,7 @@ test('Login Page Test', async ({ page }) => {
     await expect(loginPage.loginButton).toBeVisible();
 });
 
-test('Forgot password link opens the reset page', async ({ page }) => {
-    const loginPage = new LoginPage(page);
-    await loginPage.goto();
+test('Forgot password link opens the reset page', async ({ page, loginPage }) => {
     // Act: click the link (the click waits until the link is ready on its own).
     await loginPage.forgotPasswordLink.click();
     // Check 1: the address bar changed to the reset page.
@@ -37,9 +36,7 @@ test('Forgot password link opens the reset page', async ({ page }) => {
     await expect(page.getByRole('heading', { name: 'Reset Your Password' })).toBeVisible();
 });
 
-test('Password screen appears after entering a username', async ({ page }) => {
-    const loginPage = new LoginPage(page);
-    await loginPage.goto();
+test('Password screen appears after entering a username', async ({ page, loginPage }) => {
     // A made-up username (synthetic data; never a real account).
     // enterUsername types it and clicks Log In.
     await loginPage.enterUsername('demo.user@example.com');
@@ -48,9 +45,7 @@ test('Password screen appears after entering a username', async ({ page }) => {
     await expect(page.getByRole('textbox', { name: 'Password' })).toBeVisible();
 });
 
-test('Remember me can be ticked', async ({ page }) => {
-    const loginPage = new LoginPage(page);
-    await loginPage.goto();
+test('Remember me can be ticked', async ({ page, loginPage }) => {
     // Store the locator in a variable (`const`) so we can use it three times.
     // Found by role + name (what the user sees): stable across Salesforce releases.
     const rememberMeCheckbox = page.getByRole('checkbox', { name: 'Remember me' });
