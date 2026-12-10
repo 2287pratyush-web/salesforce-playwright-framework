@@ -35,11 +35,19 @@ export default defineConfig({
 
   /* Configure projects for major browsers */
   projects: [
+    // Runs first: any file ending in .setup.ts (your login step)
+    { name: 'setup', testMatch: /.*\.setup\.ts/ },
+
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
+      use: {
+        ...devices['Desktop Chrome'],
+        // Every test starts with the saved session
+        storageState: 'playwright/.auth/admin.json',
+      },
+      // Don't start until 'setup' has passed
+      dependencies: ['setup'],
     },
-
     // {
     //   name: 'firefox',
     //   use: { ...devices['Desktop Firefox'] },
