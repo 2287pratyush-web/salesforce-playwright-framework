@@ -1,17 +1,44 @@
+# =============================================================================
+# playwright.yml: the CI workflow (GitHub Actions)
+# -----------------------------------------------------------------------------
+# Every time a pull request targets `main`, GitHub starts a fresh Linux machine
+# (the "runner") and follows the steps below, top to bottom. If any step fails,
+# the PR shows a red cross, so broken tests are caught before merging.
+# YAML rules: indentation (spaces) shows what belongs to what; `-` starts a
+# list item; `#` starts a comment.
+# =============================================================================
+
+# The name shown in the PR's "Checks" section.
 name: Playwright tests
 
+# WHEN to run: on pull requests whose target branch is `main`.
 on:
   pull_request:
     branches: [main]
 
+# WHAT to run: one job called `test`.
 jobs:
   test:
+    # The machine type: GitHub's latest Ubuntu Linux (fresh and empty each run).
     runs-on: ubuntu-latest
     steps:
+      # `uses:` = run a ready-made action someone published (`@v4` = version 4).
+      # Download this repo's code onto the runner.
       - uses: actions/checkout@v4
+      # Install Node.js version 22 (the same major version as on your Mac).
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # `run:` = type this command into the runner's terminal.
+      # `npm ci` = install the exact package versions in package-lock.json
+      # (stricter than `npm install`, so CI matches your machine).
       - run: npm ci
+      # Download the browsers, plus the Linux system libraries they need (--with-deps).
       - run: npx playwright install --with-deps
-      - run: npx playwright test
+      # Run ONLY the `logged-out` project (tests that never log in).
+      # Why: this runner has never logged in to Salesforce, so the `setup`
+      # project's login step would fail. Because `logged-out` has no
+      # `dependencies`, `setup` doesn't run at all here.
+      # Gap: home.spec.ts (logged-in) doesn't run in CI until CI gets its own
+      # Salesforce login (lesson CI-02).
+      - run: npx playwright test --project=logged-out

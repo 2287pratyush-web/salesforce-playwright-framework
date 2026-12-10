@@ -10,51 +10,59 @@ Salesforce Lightning is hard to automate reliably: the page structure is generat
 
 ## What's in it today
 
-**Tests against the public Salesforce login page** (`tests/login-page.spec.ts`)
+**Log in once, reuse the session** (`tests/auth.setup.ts`)
 
-- **Login page loads correctly:** checks the page title, the Username field and the Log In button are shown.
-- **Forgot password journey:** clicks "Forgot Your Password?" and checks the reset page opens (URL and "Reset Your Password" heading).
-- **Password screen after username:** enters a test username, clicks "Log In" and checks the Password field appears.
-- **Remember me checkbox:** checks it is unticked by default, ticks it with `.check()` and checks it is ticked.
+- Every Playwright test starts in a fresh browser with no cookies, so Salesforce would show the login page each time. Instead, a **setup project** logs in once per run and saves the session (`storageState`) to a git-ignored file; every logged-in test starts from that file.
+- **No password or MFA code in the framework.** The setup step asks the Salesforce CLI, which is already authorised on the machine, for a one-time login link (`sf org open --url-only --json`). This avoids storing credentials and works with MFA turned on. The link carries a live session, so it is never printed or logged.
+- **Two groups of tests (Playwright projects):** `logged-out` (no session needed) and `logged-in` (loads the saved session and depends on `setup`). If login breaks, only the logged-in tests are skipped; the rest still report.
 
-**Waiting demo on a fake slow page** (`tests/flaky-demo.spec.ts`). This uses a small made-up page that loads slowly, not Salesforce. It shows the fix for flaky waits:
+**Page Object Model** (`pages/LoginPage.ts`)
 
-- **Web-first assertion:** `await expect(locator).toBeVisible()` retries until the heading appears, instead of a hard sleep and a one-off `isVisible()` check.
-- **`click()` auto-waits:** the Save button starts disabled; the click waits until it is enabled.
-- **Success message:** after Save, `toHaveText('Record saved')` waits for the late message.
+- One class per screen holds its locators and actions; tests say *what* they do (`loginPage.enterUsername(...)`), the page object knows *how*. A changed button is a one-line fix. No assertions inside page objects.
+
+**Tests**
+
+- **Login page** (`tests/login-page.spec.ts`, logged out): page loads with Username and Log In; the "Forgot Your Password?" journey; the Password screen after a username; the Remember me checkbox.
+- **Home page opens** (`tests/home.spec.ts`, logged in): a smoke test proving the saved session works.
+- **Waiting demo on a fake slow page** (`tests/flaky-demo.spec.ts`): web-first assertions and auto-waiting instead of hard sleeps, on a small made-up page with random delays.
 
 **How the tests are written**
 
-- Locators follow a priority list: role → label → text → test ID → CSS/XPath only as a last resort. We use role and name (`getByRole`), not XPath, because XPath only gives the position of the element (like an address) that can change with page loads and Salesforce releases, which breaks the tests.
+- Locators follow a priority list: role → label → text → test ID → CSS/XPath only as a last resort. We use role and name (`getByRole`), not XPath, because XPath depends on the page's structure, which changes with page loads and Salesforce releases.
 - No hard waits (`waitForTimeout`): actions auto-wait and assertions retry.
+- **No org details in the code.** The org address and CLI alias come from a git-ignored `.env` file (see `.env.example`); tests use paths only (`page.goto('/lightning/page/home')`), so the same tests run against Dev or UAT by changing configuration.
 
 **Running and evidence**
 
-- A GitHub Actions workflow runs the tests on every pull request.
+- A GitHub Actions workflow runs on every pull request. **For now CI runs the `logged-out` project only**, because the CI machine has no Salesforce login yet; logged-in tests are run locally before each PR. CI authentication is on the roadmap.
 - Screenshots and a page snapshot on failure; a trace is recorded on the first retry (locally, run with `--trace on`).
-
-None of the tests logs in, so no credentials are needed yet. Logged-in tests arrive with saved sessions per persona (PW-04).
 
 ## How to run
 
-Requires Node.js 22 or later.
+Requires Node.js 22 or later. For the logged-in tests you also need the Salesforce CLI (`sf`) authorised to a Developer org.
 
 ```bash
-npm ci                  # install the exact locked versions
-npx playwright install  # first time only: download the browsers
-npx playwright test     # run the tests
-npm run report          # open the HTML report
+npm ci                          # install the exact locked versions
+npx playwright install          # first time only: download the browsers
+cp .env.example .env            # then put your own org address and CLI alias in .env
+npx playwright test             # run everything (setup logs in first)
+npx playwright test --project=logged-out   # only the tests that need no login (what CI runs)
+npm run report                  # open the HTML report
 ```
 
 ## Roadmap
 
-- [x] Project set-up and first tests (PW-01)
-- [x] Lightning locators and shadow DOM (PW-02)
-- [ ] Auto-waiting and web-first assertions (PW-03) - in progress: demo done, real Lightning spinners after login (PW-04)
-- [ ] Login once per persona with saved sessions (PW-04)
-- [ ] Page Object Model (PW-05)
-- [ ] Framework structure, fixtures, API test data, CI (PW-07 onwards)
+- [x] Project set-up and first tests
+- [x] Lightning locators and shadow DOM
+- [ ] Auto-waiting and web-first assertions: demo done; real Lightning spinners next, now that tests can log in
+- [ ] Login once per persona with saved sessions: admin persona done (setup project + CLI login link); more personas next
+- [ ] Page Object Model: `LoginPage` done; Lightning record pages next
+- [ ] Framework structure, fixtures, API test data
+- [ ] CI logs in to Salesforce, so logged-in tests run on every PR
 
 ## Security
 
-Credentials and org settings live in a local `.env` file (and in CI secrets later), which `.gitignore` excludes, so no secrets, usernames or org IDs are ever committed. All test data is synthetic.
+- Org settings live in a local `.env` file (and in CI secrets later), which `.gitignore` excludes; `.env.example` lists the variable names only. No secrets, usernames or org IDs are committed.
+- The saved session (`playwright/.auth/`) holds live session cookies, so it is git-ignored and treated as a secret.
+- The CLI login link contains a session ID, so the setup step never prints it. When CI starts logging in, its logs and error messages must be checked so a session ID can't leak there.
+- All test data is synthetic.

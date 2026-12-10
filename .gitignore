@@ -1,5 +1,9 @@
 
-# Playwright
+# .gitignore: files Git must never track or push to GitHub.
+# Check why a file is hidden: git check-ignore -v <file>
+
+# Playwright: installed packages, run output (results, reports) and
+# playwright/.auth/ = the saved logins (key cards). Those hold LIVE sessions.
 node_modules/
 /test-results/
 /playwright-report/
@@ -8,6 +12,10 @@ node_modules/
 /playwright/.auth/
 # macOS
 .DS_Store
-# Secrets: never commit
+# Secrets: never commit (.env holds org URLs and, later, credentials)
 .env
 .env.*
+# Exception: `!` = "do NOT ignore this one". Must come AFTER the `.env.*` rule
+# (Git reads top to bottom; the later line wins). .env.example holds only
+# variable NAMES with placeholder values, so others know what their .env needs.
+!.env.example
