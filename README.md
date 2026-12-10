@@ -26,9 +26,25 @@ Salesforce Lightning is hard to automate reliably: the page structure is generat
 
 **Tests**
 
-- **Login page** (`tests/login-page.spec.ts`, logged out): page loads with Username and Log In; the "Forgot Your Password?" journey; the Password screen after a username; the Remember me checkbox.
-- **Home page opens** (`tests/home.spec.ts`, logged in): a smoke test proving the saved session works.
-- **Waiting demo on a fake slow page** (`tests/flaky-demo.spec.ts`): web-first assertions and auto-waiting instead of hard sleeps, on a small made-up page with random delays.
+- **Login page** (`tests/logged-out/login-page.spec.ts`): page loads with Username and Log In; the "Forgot Your Password?" journey; the Password screen after a username; the Remember me checkbox.
+- **Home page opens** (`tests/logged-in/home.spec.ts`): a smoke test proving the saved session works.
+- **Accounts tab opens** (`tests/logged-in/account.spec.ts`): a smoke test for the Accounts list view; it will grow into the Account → Opportunity end-to-end test.
+- **Waiting demo on a fake slow page** (`tests/logged-out/flaky-demo.spec.ts`): web-first assertions and auto-waiting instead of hard sleeps, on a small made-up page with random delays.
+
+**Folder structure**
+
+```
+pages/            page objects: one class per screen (locators + actions, no assertions)
+fixtures/         our Playwright fixtures (ready-made preconditions for tests)
+tests/
+  auth.setup.ts   the login step (setup project)
+  logged-out/     tests that need no session (what CI runs today)
+  logged-in/      tests that start with the saved session, after setup
+playwright.config.ts   projects, retries, reporters, baseURL from .env
+```
+
+- **The folder decides the project.** Each project's `testMatch` picks up a whole folder (`/logged-in\/.*\.spec\.ts/`), not a list of file names. With a list, a new test file that nobody added was skipped silently; now a test is included just by saving it in the right folder, and a broken import in it fails the run loudly.
+- Folders for reusable Lightning components (lookup, picklist, toast), test data and helpers are added when the first file needs them, not as empty placeholders.
 
 **How the tests are written**
 
@@ -61,7 +77,7 @@ npm run report                  # open the HTML report
 - [ ] Auto-waiting and web-first assertions: demo done; real Lightning spinners next, now that tests can log in
 - [ ] Login once per persona with saved sessions: admin persona done (setup project + CLI login link); more personas next
 - [ ] Page Object Model: `LoginPage` done; Lightning record pages next
-- [ ] Framework structure, fixtures, API test data: `loginPage` fixture done; folder structure and API test data next
+- [ ] Framework structure, fixtures, API test data: `loginPage` fixture and folder-based structure done; API test data next
 - [ ] CI logs in to Salesforce, so logged-in tests run on every PR
 
 ## Security

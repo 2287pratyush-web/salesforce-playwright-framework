@@ -90,8 +90,13 @@ export default defineConfig({
     //    This is the only group CI runs for now (CI can't log in to Salesforce yet).
     {
       name: 'logged-out',
-      // A list of two patterns: run login-page.spec.ts OR flaky-demo.spec.ts.
-      testMatch: [/login-page\.spec\.ts/, /flaky-demo\.spec\.ts/],
+      // Every `.spec.ts` file inside tests/logged-out/ belongs here. The FOLDER
+      // decides the project: a new test is included just by saving it there,
+      // so nobody has to remember to add its name to this line.
+      // (Before: a list of file names. A new file not on the list was skipped
+      // silently, with no warning: a false green.)
+      // In the regex: `\/` = a real slash, `.*` = any characters, `\.` = a real dot.
+      testMatch: /logged-out\/.*\.spec\.ts/,
       // `...devices['Desktop Chrome']` copies all of Chrome's desktop settings in here.
       // The `...` ("spread") means "unpack everything from that object into this one".
       use: { ...devices['Desktop Chrome'] },
@@ -100,7 +105,8 @@ export default defineConfig({
     // 3. The `logged-in` project = the office floor: tests that need a session.
     {
       name: 'logged-in',
-      testMatch: /home\.spec\.ts/,
+      // Every `.spec.ts` file inside tests/logged-in/ (same idea as above).
+      testMatch: /logged-in\/.*\.spec\.ts/,
       use: {
         ...devices['Desktop Chrome'],
         // Every test starts with the saved session.
