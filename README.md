@@ -20,6 +20,10 @@ Salesforce Lightning is hard to automate reliably: the page structure is generat
 
 - One class per screen holds its locators and actions; tests say *what* they do (`loginPage.enterUsername(...)`), the page object knows *how*. A changed button is a one-line fix. No assertions inside page objects.
 
+**Fixtures** (`fixtures/fixtures.ts`)
+
+- Our own Playwright fixtures, added with `test.extend`. A test asks for `loginPage` by name and starts with the page object already built and the login screen open, so set-up code lives in one place instead of being repeated in every test. Each fixture is built fresh for every test that asks for it, so tests stay independent.
+
 **Tests**
 
 - **Login page** (`tests/login-page.spec.ts`, logged out): page loads with Username and Log In; the "Forgot Your Password?" journey; the Password screen after a username; the Remember me checkbox.
@@ -57,7 +61,7 @@ npm run report                  # open the HTML report
 - [ ] Auto-waiting and web-first assertions: demo done; real Lightning spinners next, now that tests can log in
 - [ ] Login once per persona with saved sessions: admin persona done (setup project + CLI login link); more personas next
 - [ ] Page Object Model: `LoginPage` done; Lightning record pages next
-- [ ] Framework structure, fixtures, API test data
+- [ ] Framework structure, fixtures, API test data: `loginPage` fixture done; folder structure and API test data next
 - [ ] CI logs in to Salesforce, so logged-in tests run on every PR
 
 ## Security
