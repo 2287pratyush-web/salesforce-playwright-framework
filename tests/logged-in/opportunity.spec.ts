@@ -26,4 +26,5 @@ test('creates an Opportunity on a new Account', async ({ page }) => {
 
     // 4. The check: the Opportunity record page opened
     await expect(page.getByRole('heading', { name: oppName })).toBeVisible();
+    await expect(page.getByRole('link', { name: accountName, exact: true })).toBeVisible();
 });
