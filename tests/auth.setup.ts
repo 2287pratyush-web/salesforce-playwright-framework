@@ -14,6 +14,13 @@
 //      `logged-in` project gives to every test that needs a session
 //
 // It runs ONCE per test run, before the logged-in tests (see `dependencies`).
+//
+// HOW IT'S LINKED
+//   Run by:    the `setup` project in playwright.config.ts (testMatch .setup.ts).
+//   Reads:     SF_ORG_ALIAS from .env (loaded by dotenv in playwright.config.ts).
+//   Writes:    playwright/.auth/admin.json, which the `logged-in` project loads
+//              into every test's browser (home, account, opportunity tests).
+//   Needs:     the Salesforce CLI (`sf`) installed and logged in to that org.
 // =============================================================================
 
 // `test as setup`: import Playwright's `test` function but call it `setup` here,
