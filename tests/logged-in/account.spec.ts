@@ -20,12 +20,15 @@
 // `../../` = go up two folders (logged-in/ → tests/ → project root), then into
 // fixtures/. One `../` too few gives "Cannot find module" and stops the whole run.
 import { test, expect } from '../../fixtures/fixtures';
+// The Account page object: same `../../` walk, then into pages/.
+import { AccountPage } from '../../pages/AccountPage';
 
 // `{ page }` = a fresh browser tab, already logged in by the project's key card.
 test('Accounts tab opens', async ({ page }) => {
-    // A path only: `baseURL` (from .env) puts the org address in front.
-    // /lightning/o/Account/list = the Accounts list view.
-    await page.goto('/lightning/o/Account/list');
+    // `new` builds one AccountPage from the class (the blueprint) and hands it
+    // this test's tab. goto() holds the list-view path in one place.
+    const accountPage = new AccountPage(page);
+    await accountPage.goto();
     // Web-first assertion: keeps checking the URL for up to 5 s, so it waits
     // for Lightning's redirect instead of failing on the first look.
     // `/Account/` = a regex: the URL contains "Account" anywhere.
@@ -34,20 +37,18 @@ test('Accounts tab opens', async ({ page }) => {
 
 // Creates an Account through the UI and proves it was saved.
 test('creates an Account', async ({ page }) => {
+    const accountPage = new AccountPage(page);
     // Unique name per run: `Date.now()` = milliseconds since 1970, different
     // every run, so runs never collide or pile up identical records.
     // Backticks + `${}` put the number inside the text (template literal).
     const accountName = `PW Account ${Date.now()}`;
-    // Path only; `baseURL` from .env adds the org address (never hard-code it:
-    // the repo is public and the same test must run against other orgs).
-    await page.goto('/lightning/o/Account/list');
-    // Role + name locators, not the recorded auto-generated id.
-    await page.getByRole('button', { name: 'New' }).click();
-    // No quotes around accountName: type what the variable holds.
-    await page.getByRole('textbox', { name: 'Account Name' }).fill(accountName);
-    // exact: true = only the button named exactly "Save", not "Save & New".
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
-    // The check: the record page's heading shows our name only if the save
-    // worked. Web-first: keeps checking for up to 5 s while the page loads.
+    // Opens the Accounts list (a path: `baseURL` adds the org address).
+    await accountPage.goto();
+    // One call = New → type the name → Save (see pages/AccountPage.ts).
+    // The Opportunity test will reuse the same line.
+    await accountPage.createAccount(accountName);
+    // The check stays in the test, not the page object: the page object does
+    // things, the test decides what counts as a pass. The heading shows our
+    // name only if the save worked; web-first, so it waits up to 5 s.
     await expect(page.getByRole('heading', { name: accountName })).toBeVisible();
 });
