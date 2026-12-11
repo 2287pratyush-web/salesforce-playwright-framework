@@ -1,11 +1,18 @@
 // =============================================================================
-// account.spec.ts: Accounts tab smoke test (`logged-in` project)
+// account.spec.ts: Account tests (`logged-in` project)
 // -----------------------------------------------------------------------------
-// Opens the Accounts list view and checks the URL. It lives in tests/logged-in/,
+// 1. `Accounts tab opens`: opens the Accounts list view and checks the URL.
+// 2. `creates an Account`: creates an Account through the UI with a unique
+//    name and checks the record page shows it. It lives in tests/logged-in/,
 // so the `logged-in` project picks it up by folder: it runs after `setup` and
 // starts with the saved session. Nothing had to be added to the config.
 // History: when the config listed file names one by one, this new file was
 // skipped silently (8 tests listed, not 9). The folder-based `testMatch` fixed it.
+// How test 2 was made: first recorded with `npx playwright codegen`, then
+// rewritten. The recording had three problems: a Salesforce auto-generated
+// id (`[id="1086:0"]`) that changes between page loads (failed on one run,
+// passed on the next: flaky), the same Account name on every run (duplicates
+// in the org), and no assertion at all.
 // Next: grows into the Account → Opportunity end-to-end test.
 // =============================================================================
 
@@ -13,14 +20,32 @@
 // `../../` = go up two folders (logged-in/ → tests/ → project root), then into
 // fixtures/. One `../` too few gives "Cannot find module" and stops the whole run.
 import { test, expect } from '../../fixtures/fixtures';
+// Unique test-data names (utils/names.ts).
+import { uniqueName } from '../../utils/names';
 
-// `{ page }` = a fresh browser tab, already logged in by the project's key card.
-test('Accounts tab opens', async ({ page }) => {
-    // A path only: `baseURL` (from .env) puts the org address in front.
-    // /lightning/o/Account/list = the Accounts list view.
-    await page.goto('/lightning/o/Account/list');
+// `{ page, accountPage }` = a fresh tab, already logged in by the project's key
+// card, plus an AccountPage built for it by our fixture (fixtures/fixtures.ts).
+test('Accounts tab opens', async ({ page, accountPage }) => {
+    // The list-view path lives in the page object (one place).
+    await accountPage.goto();
     // Web-first assertion: keeps checking the URL for up to 5 s, so it waits
     // for Lightning's redirect instead of failing on the first look.
     // `/Account/` = a regex: the URL contains "Account" anywhere.
     await expect(page).toHaveURL(/Account/);
+});
+
+// Creates an Account through the UI and proves it was saved.
+test('creates an Account', async ({ page, accountPage }) => {
+    // Unique name per test, e.g. "PW Account 3f9a2c1e": never collides, even
+    // with tests running in parallel (Date.now() alone did; see utils/names.ts).
+    const accountName = uniqueName('PW Account');
+    // Opens the Accounts list (a path: `baseURL` adds the org address).
+    await accountPage.goto();
+    // One call = New → type the name → Save (see pages/AccountPage.ts).
+    // The Opportunity test will reuse the same line.
+    await accountPage.createAccount(accountName);
+    // The check stays in the test, not the page object: the page object does
+    // things, the test decides what counts as a pass. The heading shows our
+    // name only if the save worked; web-first, so it waits up to 5 s.
+    await expect(page.getByRole('heading', { name: accountName })).toBeVisible();
 });
