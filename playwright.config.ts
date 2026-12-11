@@ -60,6 +60,8 @@ export default defineConfig({
     // Playwright adds the address in front: "baseURL + /lightning/page/home".
     // Switch orgs (Dev → UAT) by changing `.env`, not the tests.
     // Same pattern as `retries` above reading `process.env.CI`.
+    // Used by every goto() with a path: home.spec.ts, AccountPage.goto(),
+    // OpportunityPage.goto(). Not by LoginPage.goto() (a full address).
     baseURL: process.env.SF_BASE_URL,
 
     // Record a trace (a replayable recording of the test) only when a failed

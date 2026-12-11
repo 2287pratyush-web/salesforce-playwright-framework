@@ -7,6 +7,13 @@
 // Why: if Salesforce renames a button, you fix ONE line here, not every test.
 // Rule: no `expect` (checks) in here. The page object does; the test checks.
 // Picture: a phone contact. You tap "Mum", not type the number every time.
+//
+// HOW IT'S LINKED
+//   Built by:  the `loginPage` fixture in fixtures/fixtures.ts, which also calls
+//              goto() so tests start on the login screen.
+//   Used by:   tests/logged-out/login-page.spec.ts (all 4 tests).
+//   Not used by the login STEP (tests/auth.setup.ts): that logs in with a link
+//   from the Salesforce CLI instead of typing a password.
 // =============================================================================
 
 // `import type`: we only need these names as TYPES (labels that describe a
@@ -43,7 +50,10 @@ export class LoginPage {
 
     // Action: open the login page.
     // `async` = this method waits for slow things, so callers must `await` it.
+    // Called by: the `loginPage` fixture, before each login-page test starts.
     async goto() {
+        // A FULL address on purpose: the login page is a different site from the
+        // org, so `baseURL` must not be added.
         // `?login=1` forces the plain login form (no remembered-user shortcut).
         await this.page.goto('https://login.salesforce.com/?login=1');
     }
@@ -52,6 +62,7 @@ export class LoginPage {
     // `username: string` = this parameter must be text.
     // Note: fill(username) types the VALUE passed in; fill('username') would
     // type the word "username".
+    // Called by: login-page.spec.ts `Password screen appears after entering a username`.
     async enterUsername(username: string) {
         await this.usernameBox.fill(username);   // type into the Username box
         await this.loginButton.click();          // then press Log In

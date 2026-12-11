@@ -10,6 +10,9 @@
 // =============================================================================
 
 // `test` declares a test; `expect` checks results.
+// This file imports Playwright's own `test`, not ours from fixtures/: it only
+// needs the built-in `page`. Works the same; switching it to our fixtures
+// import would match the other logged-in files.
 import { test, expect } from '@playwright/test';
 
 // Kept as a learning example, switched off: this is how ONE file could load

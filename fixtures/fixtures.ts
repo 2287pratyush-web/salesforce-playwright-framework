@@ -17,6 +17,15 @@
 // page. A test can ask for both, and Playwright builds every requested fixture
 // before the test's first line: two fixtures that each called goto() would leave
 // the browser on whichever ran last. The test decides where to go and when.
+//
+// HOW IT'S LINKED
+//   Imports:   the three page objects from pages/.
+//   Used by:   every test file that writes
+//              `import { test, expect } from '../../fixtures/fixtures'`:
+//                loginPage       → tests/logged-out/login-page.spec.ts
+//                accountPage     → tests/logged-in/account.spec.ts, opportunity.spec.ts
+//                opportunityPage → tests/logged-in/opportunity.spec.ts
+//   A test gets a fixture just by naming it: `async ({ page, accountPage }) =>`.
 // =============================================================================
 
 // Playwright's normal `test`, renamed to `base` (`as base`) so that the name
@@ -55,13 +64,17 @@ export const test = base.extend<MyFixtures>({
         await use(loginPage);
     },
 
-    // Build an AccountPage for this test's tab and hand it over. No goto():
-    // see the header (the test opens the page itself).
+    // How to build the `accountPage` fixture.
+    // `{ page }` = it asks for the test's tab, so AccountPage works in that tab.
+    // `new AccountPage(page)` runs AccountPage's constructor (pages/AccountPage.ts),
+    // and `use(...)` hands the finished object to the test.
+    // No goto(): see the header (the test opens the page itself).
     accountPage: async ({ page }, use) => {
         await use(new AccountPage(page));
     },
 
-    // Same for Opportunities.
+    // Same for Opportunities: builds an OpportunityPage (pages/OpportunityPage.ts)
+    // for the test's tab and hands it over.
     opportunityPage: async ({ page }, use) => {
         await use(new OpportunityPage(page));
     },

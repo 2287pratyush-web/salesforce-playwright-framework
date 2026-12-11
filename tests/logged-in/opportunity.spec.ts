@@ -11,29 +11,51 @@
 // Both page objects come from fixtures; no `new` in the test.
 // Leaves one Account and one Opportunity per run (clean-up via the REST API is
 // next on the roadmap).
+//
+// HOW IT'S LINKED (one run of this test, in order)
+//   1. playwright.config.ts → `logged-in` project: runs after `setup`
+//      (tests/auth.setup.ts), loads the key card, sets baseURL from .env.
+//   2. fixtures/fixtures.ts → builds accountPage and opportunityPage for this tab.
+//   3. utils/names.ts       → uniqueName() makes both names.
+//   4. pages/AccountPage.ts → goto() + createAccount(accountName).
+//   5. pages/OpportunityPage.ts → goto() + createOpportunity(oppName, accountName).
+//   6. this file            → the two expect() lines decide pass or fail.
 // =============================================================================
 
+// Our `test` (knows the fixtures) and `expect`. `../../` = up out of logged-in/
+// and tests/, then into fixtures/.
 import { test, expect } from '../../fixtures/fixtures';
 // Unique test-data names (utils/names.ts).
 import { uniqueName } from '../../utils/names';
 
 // Asks for two fixtures by name: Playwright builds both before the first line.
+//   page            = the fresh, logged-in tab (built into Playwright)
+//   accountPage     = AccountPage for that tab (our fixture)
+//   opportunityPage = OpportunityPage for that tab (our fixture)
 test('creates an Opportunity on a new Account', async ({ page, accountPage, opportunityPage }) => {
     // Unique names per test (a random part, safe in parallel runs).
     const accountName = uniqueName('PW Account');
     const oppName = uniqueName('PW Opp');
 
     // 1. Create the Account
+    // Open the Accounts list (AccountPage.goto → '/lightning/o/Account/list').
     await accountPage.goto();
+    // New → name → Save (AccountPage.createAccount).
     await accountPage.createAccount(accountName);
+    // Wait until the Account's record page shows its name: proves it saved, and
+    // that it exists before the lookup in step 2 searches for it.
     await expect(page.getByRole('heading', { name: accountName })).toBeVisible();
 
     // 2. Create the Opportunity for that Account
+    // Open the Opportunities list (OpportunityPage.goto).
     await opportunityPage.goto();
+    // New → name → Account lookup → Close Date → Stage → Save
+    // (OpportunityPage.createOpportunity).
     // Order matters: createOpportunity(name, accountName).
     await opportunityPage.createOpportunity(oppName, accountName);
 
     // 3. The checks: saved, and linked to our Account
+    // The Opportunity's record page shows its name: it saved.
     await expect(page.getByRole('heading', { name: oppName })).toBeVisible();
     // The end-to-end proof: the Opportunity page links to OUR Account, not just
     // any "PW Account …". exact: true so a longer name can't match. Checked by
