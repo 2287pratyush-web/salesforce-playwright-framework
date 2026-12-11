@@ -5,6 +5,16 @@
 // It answers: where are the tests? how many run at once? what happens when one
 // fails? and which GROUPS of tests (called "projects") exist?
 // Think of it as the test plan's "approach" section, written as code.
+//
+// HOW IT'S LINKED
+//   Reads:     .env (via dotenv): SF_BASE_URL → baseURL; SF_ORG_ALIAS is read
+//              later by tests/auth.setup.ts.
+//   Runs:      setup → tests/auth.setup.ts; logged-out → tests/logged-out/;
+//              logged-in → tests/logged-in/ (after setup, with the key card).
+//   Used by:   every `npx playwright test` run, locally and in CI
+//              (.github/workflows/playwright.yml runs --project=logged-out).
+//   baseURL is used by every goto() with a path (home.spec.ts, AccountPage,
+//   OpportunityPage); the key-card path must match the one auth.setup.ts writes.
 // =============================================================================
 
 // `defineConfig` = a helper that gives VS Code autocomplete for every setting.

@@ -5,6 +5,14 @@
 // They use the LoginPage page object: the test says WHAT, LoginPage knows HOW.
 // Set up is done by the `loginPage` fixture (fixtures/fixtures.ts): each test
 // starts already on the login screen, so it only does: act → check.
+//
+// HOW IT'S LINKED
+//   Run by:  the `logged-out` project in playwright.config.ts (folder match);
+//            this is what CI runs (.github/workflows/playwright.yml).
+//   Uses:    the `loginPage` fixture (fixtures/fixtures.ts), which builds
+//            LoginPage (pages/LoginPage.ts) and opens the login screen.
+//   Calls:   loginPage.usernameBox / loginButton / forgotPasswordLink and
+//            loginPage.enterUsername(); plus `page` for title, URL and checks.
 // =============================================================================
 
 // `test` declares a test, `expect` checks a result. Both come from OUR fixtures
