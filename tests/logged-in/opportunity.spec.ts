@@ -14,12 +14,14 @@
 // =============================================================================
 
 import { test, expect } from '../../fixtures/fixtures';
+// Unique test-data names (utils/names.ts).
+import { uniqueName } from '../../utils/names';
 
 // Asks for two fixtures by name: Playwright builds both before the first line.
 test('creates an Opportunity on a new Account', async ({ page, accountPage, opportunityPage }) => {
-    // Unique names per run (Date.now() = milliseconds since 1970).
-    const accountName = `PW Account ${Date.now()}`;
-    const oppName = `PW Opp ${Date.now()}`;
+    // Unique names per test (a random part, safe in parallel runs).
+    const accountName = uniqueName('PW Account');
+    const oppName = uniqueName('PW Opp');
 
     // 1. Create the Account
     await accountPage.goto();

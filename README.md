@@ -39,6 +39,7 @@ Salesforce Lightning is hard to automate reliably: the page structure is generat
 ```
 pages/            page objects: one class per screen (locators + actions, no assertions)
 fixtures/         our Playwright fixtures (ready-made preconditions for tests)
+utils/            small helpers shared by tests (unique test-data names)
 tests/
   auth.setup.ts   the login step (setup project)
   logged-out/     tests that need no session (what CI runs today)
@@ -47,13 +48,13 @@ playwright.config.ts   projects, retries, reporters, baseURL from .env
 ```
 
 - **The folder decides the project.** Each project's `testMatch` picks up a whole folder (`/logged-in\/.*\.spec\.ts/`), not a list of file names. With a list, a new test file that nobody added was skipped silently; now a test is included just by saving it in the right folder, and a broken import in it fails the run loudly.
-- Folders for reusable Lightning components (lookup, picklist, toast), test data and helpers are added when the first file needs them, not as empty placeholders.
+- Folders for reusable Lightning components (lookup, picklist, toast) and test data are added when the first file needs them, not as empty placeholders.
 
 **How the tests are written**
 
 - **Recordings are drafts.** Playwright's recorder (codegen) picked Salesforce's generated ids (`[id="1007:0"]`), which aren't tied to a field: the same id was clicked on two different lists, and one recorded test failed on one run and passed on the next. Recorded steps are rewritten with role locators, unique data and assertions before they join the suite.
 - **Salesforce form traps handled:** a lookup only searches when keys are typed (`pressSequentially`, not `fill`); its list includes a "Show more results for…" option with the same text (`exact: true`); dates must match the user's locale.
-- **Unique test data per run** (`PW Account <timestamp>`), so runs never collide. Clean-up through the REST API is next.
+- **Unique test data per test** (`utils/names.ts`: `uniqueName('PW Account')` → `PW Account 3f9a2c1e`). A timestamp alone wasn't enough: in a parallel run, two tests created Accounts in the same millisecond with the same name, and the lookup found both. Clean-up through the REST API is next.
 - Locators follow a priority list: role → label → text → test ID → CSS/XPath only as a last resort. We use role and name (`getByRole`), not XPath, because XPath depends on the page's structure, which changes with page loads and Salesforce releases.
 - No hard waits (`waitForTimeout`): actions auto-wait and assertions retry.
 - **No org details in the code.** The org address and CLI alias come from a git-ignored `.env` file (see `.env.example`); tests use paths only (`page.goto('/lightning/page/home')`), so the same tests run against Dev or UAT by changing configuration.

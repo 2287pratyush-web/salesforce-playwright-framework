@@ -20,6 +20,8 @@
 // `../../` = go up two folders (logged-in/ → tests/ → project root), then into
 // fixtures/. One `../` too few gives "Cannot find module" and stops the whole run.
 import { test, expect } from '../../fixtures/fixtures';
+// Unique test-data names (utils/names.ts).
+import { uniqueName } from '../../utils/names';
 
 // `{ page, accountPage }` = a fresh tab, already logged in by the project's key
 // card, plus an AccountPage built for it by our fixture (fixtures/fixtures.ts).
@@ -34,10 +36,9 @@ test('Accounts tab opens', async ({ page, accountPage }) => {
 
 // Creates an Account through the UI and proves it was saved.
 test('creates an Account', async ({ page, accountPage }) => {
-    // Unique name per run: `Date.now()` = milliseconds since 1970, different
-    // every run, so runs never collide or pile up identical records.
-    // Backticks + `${}` put the number inside the text (template literal).
-    const accountName = `PW Account ${Date.now()}`;
+    // Unique name per test, e.g. "PW Account 3f9a2c1e": never collides, even
+    // with tests running in parallel (Date.now() alone did; see utils/names.ts).
+    const accountName = uniqueName('PW Account');
     // Opens the Accounts list (a path: `baseURL` adds the org address).
     await accountPage.goto();
     // One call = New → type the name → Save (see pages/AccountPage.ts).
