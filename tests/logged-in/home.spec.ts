@@ -7,6 +7,13 @@
 // with the saved key card it passed in 2.9 s (the fix).
 // The org address is NOT in this file: it comes from `.env` (SF_BASE_URL) via
 // `baseURL` in playwright.config.ts, so the same test runs against any org.
+//
+// HOW IT'S LINKED
+//   Run by:  the `logged-in` project in playwright.config.ts (folder match),
+//            after `setup` (tests/auth.setup.ts) has saved the key card.
+//   Uses:    the key card playwright/.auth/admin.json (loaded by the project)
+//            and `baseURL` (from .env) for the goto() path.
+//   Calls:   only Playwright's built-in `page`; no page objects or fixtures.
 // =============================================================================
 
 // `test` declares a test; `expect` checks results.

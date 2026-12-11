@@ -6,6 +6,12 @@
 // things appear after a RANDOM delay (0.3–0.9 s), like a spinner finishing.
 // A test with a fixed sleep (e.g. wait 500 ms) would pass sometimes and fail
 // sometimes: a flaky test. Playwright's auto-waiting makes these pass every time.
+//
+// HOW IT'S LINKED
+//   Run by:  the `logged-out` project in playwright.config.ts (folder match);
+//            runs in CI too.
+//   Uses:    only Playwright's built-in `page`; no Salesforce, no page objects,
+//            no fixtures (imports Playwright's own `test`).
 // =============================================================================
 
 import { test, expect } from '@playwright/test';
