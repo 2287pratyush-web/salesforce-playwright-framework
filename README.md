@@ -16,19 +16,22 @@ Salesforce Lightning is hard to automate reliably: the page structure is generat
 - **No password or MFA code in the framework.** The setup step asks the Salesforce CLI, which is already authorised on the machine, for a one-time login link (`sf org open --url-only --json`). This avoids storing credentials and works with MFA turned on. The link carries a live session, so it is never printed or logged.
 - **Two groups of tests (Playwright projects):** `logged-out` (no session needed) and `logged-in` (loads the saved session and depends on `setup`). If login breaks, only the logged-in tests are skipped; the rest still report.
 
-**Page Object Model** (`pages/LoginPage.ts`)
+**Page Object Model** (`pages/`)
 
-- One class per screen holds its locators and actions; tests say *what* they do (`loginPage.enterUsername(...)`), the page object knows *how*. A changed button is a one-line fix. No assertions inside page objects.
+- One class per screen holds its locators and actions; tests say *what* they do (`accountPage.createAccount(name)`), the page object knows *how*. A changed button is a one-line fix. No assertions inside page objects.
+- `LoginPage`, `AccountPage` (`createAccount`) and `OpportunityPage` (`createOpportunity`, including the Account **lookup** and the Stage **picklist**).
 
 **Fixtures** (`fixtures/fixtures.ts`)
 
-- Our own Playwright fixtures, added with `test.extend`. A test asks for `loginPage` by name and starts with the page object already built and the login screen open, so set-up code lives in one place instead of being repeated in every test. Each fixture is built fresh for every test that asks for it, so tests stay independent.
+- Our own Playwright fixtures, added with `test.extend`. A test asks for `loginPage`, `accountPage` or `opportunityPage` by name and gets the page object already built, so set-up code lives in one place instead of being repeated in every test. Each fixture is built fresh for every test that asks for it, so tests stay independent.
+- `loginPage` also opens the login screen; the record-page fixtures don't navigate, because a test can ask for several and the test should decide where to go.
 
 **Tests**
 
 - **Login page** (`tests/logged-out/login-page.spec.ts`): page loads with Username and Log In; the "Forgot Your Password?" journey; the Password screen after a username; the Remember me checkbox.
 - **Home page opens** (`tests/logged-in/home.spec.ts`): a smoke test proving the saved session works.
-- **Accounts tab opens** (`tests/logged-in/account.spec.ts`): a smoke test for the Accounts list view; it will grow into the Account → Opportunity end-to-end test.
+- **Accounts** (`tests/logged-in/account.spec.ts`): the list view opens; **creates an Account** with a unique name and checks the record page.
+- **Account → Opportunity end to end** (`tests/logged-in/opportunity.spec.ts`): creates an Account, then an Opportunity for it through the Account lookup and Stage picklist, and checks the Opportunity page links to *that* Account.
 - **Waiting demo on a fake slow page** (`tests/logged-out/flaky-demo.spec.ts`): web-first assertions and auto-waiting instead of hard sleeps, on a small made-up page with random delays.
 
 **Folder structure**
@@ -48,6 +51,9 @@ playwright.config.ts   projects, retries, reporters, baseURL from .env
 
 **How the tests are written**
 
+- **Recordings are drafts.** Playwright's recorder (codegen) picked Salesforce's generated ids (`[id="1007:0"]`), which aren't tied to a field: the same id was clicked on two different lists, and one recorded test failed on one run and passed on the next. Recorded steps are rewritten with role locators, unique data and assertions before they join the suite.
+- **Salesforce form traps handled:** a lookup only searches when keys are typed (`pressSequentially`, not `fill`); its list includes a "Show more results for…" option with the same text (`exact: true`); dates must match the user's locale.
+- **Unique test data per run** (`PW Account <timestamp>`), so runs never collide. Clean-up through the REST API is next.
 - Locators follow a priority list: role → label → text → test ID → CSS/XPath only as a last resort. We use role and name (`getByRole`), not XPath, because XPath depends on the page's structure, which changes with page loads and Salesforce releases.
 - No hard waits (`waitForTimeout`): actions auto-wait and assertions retry.
 - **No org details in the code.** The org address and CLI alias come from a git-ignored `.env` file (see `.env.example`); tests use paths only (`page.goto('/lightning/page/home')`), so the same tests run against Dev or UAT by changing configuration.
@@ -76,8 +82,9 @@ npm run report                  # open the HTML report
 - [x] Lightning locators and shadow DOM
 - [ ] Auto-waiting and web-first assertions: demo done; real Lightning spinners next, now that tests can log in
 - [ ] Login once per persona with saved sessions: admin persona done (setup project + CLI login link); more personas next
-- [ ] Page Object Model: `LoginPage` done; Lightning record pages next
-- [ ] Framework structure, fixtures, API test data: `loginPage` fixture and folder-based structure done; API test data next
+- [x] Page Object Model: `LoginPage`, `AccountPage`, `OpportunityPage`
+- [ ] Framework structure, fixtures, API test data: fixtures for all page objects and folder-based structure done; API test data and clean-up next
+- [x] First end-to-end test: Account → Opportunity, with a lookup and a picklist
 - [ ] CI logs in to Salesforce, so logged-in tests run on every PR
 
 ## Security

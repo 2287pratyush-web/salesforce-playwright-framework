@@ -20,14 +20,11 @@
 // `../../` = go up two folders (logged-in/ → tests/ → project root), then into
 // fixtures/. One `../` too few gives "Cannot find module" and stops the whole run.
 import { test, expect } from '../../fixtures/fixtures';
-// The Account page object: same `../../` walk, then into pages/.
-import { AccountPage } from '../../pages/AccountPage';
 
-// `{ page }` = a fresh browser tab, already logged in by the project's key card.
-test('Accounts tab opens', async ({ page }) => {
-    // `new` builds one AccountPage from the class (the blueprint) and hands it
-    // this test's tab. goto() holds the list-view path in one place.
-    const accountPage = new AccountPage(page);
+// `{ page, accountPage }` = a fresh tab, already logged in by the project's key
+// card, plus an AccountPage built for it by our fixture (fixtures/fixtures.ts).
+test('Accounts tab opens', async ({ page, accountPage }) => {
+    // The list-view path lives in the page object (one place).
     await accountPage.goto();
     // Web-first assertion: keeps checking the URL for up to 5 s, so it waits
     // for Lightning's redirect instead of failing on the first look.
@@ -36,8 +33,7 @@ test('Accounts tab opens', async ({ page }) => {
 });
 
 // Creates an Account through the UI and proves it was saved.
-test('creates an Account', async ({ page }) => {
-    const accountPage = new AccountPage(page);
+test('creates an Account', async ({ page, accountPage }) => {
     // Unique name per run: `Date.now()` = milliseconds since 1970, different
     // every run, so runs never collide or pile up identical records.
     // Backticks + `${}` put the number inside the text (template literal).

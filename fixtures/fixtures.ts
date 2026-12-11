@@ -13,6 +13,10 @@
 //   4. the test ends; any lines after `use` would run here as cleanup
 // Picture: the Preconditions line of a manual test case, but built fresh for
 // EVERY test, and only for tests that ask for it by name.
+// accountPage / opportunityPage only BUILD the page object; they don't open a
+// page. A test can ask for both, and Playwright builds every requested fixture
+// before the test's first line: two fixtures that each called goto() would leave
+// the browser on whichever ran last. The test decides where to go and when.
 // =============================================================================
 
 // Playwright's normal `test`, renamed to `base` (`as base`) so that the name
@@ -20,11 +24,16 @@
 import { test as base } from '@playwright/test';
 // Our page object for the login screen.
 import { LoginPage } from '../pages/LoginPage';
+// The record-page objects (one `../`: fixtures/ sits next to pages/).
+import { AccountPage } from '../pages/AccountPage';
+import { OpportunityPage } from '../pages/OpportunityPage';
 
 // A TypeScript type: the list of our fixtures and what each one gives the test.
 // Add a line here for every new fixture (e.g. homePage: HomePage).
 type MyFixtures = {
     loginPage: LoginPage;
+    accountPage: AccountPage;
+    opportunityPage: OpportunityPage;
 };
 
 // `base.extend<MyFixtures>({...})` = "take Playwright's normal test and add our
@@ -44,6 +53,17 @@ export const test = base.extend<MyFixtures>({
         // Forgetting `await use(...)` makes the test hang until it times out.
         // No cleanup needed yet, so nothing comes after this line.
         await use(loginPage);
+    },
+
+    // Build an AccountPage for this test's tab and hand it over. No goto():
+    // see the header (the test opens the page itself).
+    accountPage: async ({ page }, use) => {
+        await use(new AccountPage(page));
+    },
+
+    // Same for Opportunities.
+    opportunityPage: async ({ page }, use) => {
+        await use(new OpportunityPage(page));
     },
 
 });
