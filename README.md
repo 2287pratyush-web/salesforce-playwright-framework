@@ -43,6 +43,21 @@ Salesforce Lightning is hard to automate reliably: the page structure is generat
 - **Negative API tests** (`tests/logged-in/api-negative.spec.ts`): a missing required field returns 400 `REQUIRED_FIELD_MISSING`, a fake token 401 `INVALID_SESSION_ID`, an unknown record Id 404 `NOT_FOUND`. Each test checks the status code **and** the error code, because the same status can have different causes.
 - **Waiting demo on a fake slow page** (`tests/logged-out/flaky-demo.spec.ts`): web-first assertions and auto-waiting instead of hard sleeps, on a small made-up page with random delays.
 
+**Flaky tests: policy and demos**
+
+A flaky test passes on some runs and fails on others with no code change. A suite people can't trust is worse than a smaller one they can, so the framework has a written policy, and each rule has a small demo on a made-up page (`tests/logged-out/`):
+
+1. **Reproduce before guessing.** Run the test many times in one run (`--repeat-each=20`) under the conditions where it failed (whole suite, same workers). One green re-run proves nothing. Time-box the investigation; if it can't be reproduced, log it as an open finding and watch for it.
+2. **Retries are a safety net, not a fix.** CI retries a failed test twice and records a trace on the first retry, so every flaky failure leaves evidence. But a retry that passes still counts as green (`retry-demo.spec.ts`: 6 copies of a staged flaky check ended *5 flaky, 1 passed*: a green run).
+3. **Flaky fails the build on CI** (`failOnFlakyTests: !!process.env.CI` in `playwright.config.ts`). Checked by running as CI locally (`CI=1`): the same kind of run went from green to red with no test actually failing.
+4. **Fix the cause.** Usually a wait that is too short or data the test doesn't own. The demo's fix was to wait for the real event instead of a 1-second limit. A test that goes green suspiciously fast is checked too: a missing `()` on an assertion made one check do nothing.
+5. **Quarantine only with a defect and a deadline** (`quarantine-demo.spec.ts`). A known product bug: `test.fail` (the test still runs, and turns red when the bug is fixed, as a reminder). A test that can't run at all: `test.fixme`. Every quarantined test carries an `issue` annotation with the defect ID, and stays quarantined at most **two weeks**, then it is fixed or deleted (the deletion recorded on the defect).
+
+Related tools, also demoed:
+- **`test.step`** groups a test into business steps, so the report reads "Create Account → Create Opportunity for that Account" instead of 15 bare clicks (`opportunity.spec.ts`).
+- **Soft assertions** (`expect.soft`) list every wrong field on a record in one run; the test still fails (`soft-assert-demo.spec.ts`).
+- **`expect.poll`** waits for a value that isn't on the page, like an order status read through an API (`poll-demo.spec.ts`); **`toPass`** repeats a block of steps, like clicking Refresh until a background status updates (`topass-demo.spec.ts`). Both replace fixed sleeps.
+
 **Folder structure**
 
 ```
@@ -76,6 +91,7 @@ playwright.config.ts   projects, retries, reporters, baseURL from .env
 
 - A GitHub Actions workflow runs on every pull request. **For now CI runs the `logged-out` project only**, because the CI machine has no Salesforce login yet; logged-in tests are run locally before each PR. CI authentication is on the roadmap.
 - Screenshots and a page snapshot on failure; a trace is recorded on the first retry (locally, run with `--trace on`).
+- On CI a failed test is retried twice, and the run fails if any test was flaky (see *Flaky tests* above).
 
 ## How to run
 
@@ -100,6 +116,8 @@ npm run report                  # open the HTML report
 - [x] Framework structure, fixtures, API test data: fixtures for all page objects, folder-based structure, REST API test data with clean-up in a fixture, negative API tests
 - [ ] More records through the API (Opportunity test still creates its Account through the UI); a separate browser-less `api` project
 - [x] First end-to-end test: Account → Opportunity, with a lookup and a picklist
+- [x] Flaky-test policy: retries with traces, flaky fails the build on CI, quarantine with a defect and a two-week limit, `test.step`, soft assertions, `expect.poll` and `toPass`
+- [ ] Parallel runs and sharding; HTML report and traces kept as CI artifacts
 - [ ] CI logs in to Salesforce, so logged-in tests run on every PR
 
 ## Security
