@@ -56,6 +56,17 @@ export default defineConfig({
   // so you see a failure straight away.
   retries: process.env.CI ? 2 : 0,
 
+  // On CI: fail the whole run if any test was FLAKY (failed, then passed on a
+  // retry). Without this, a flaky test still gives a green run, and nobody
+  // opens the trace its retry recorded. Proven 12 Dec 2026 with CI=1 on
+  // retry-demo.spec.ts: before → green with 1 flaky; after → red, with
+  // "failedTests": [] (nothing truly failed, the flaky test turned it red).
+  // `!!process.env.CI` = true on GitHub (the CI label is filled in), false on
+  // your Mac (empty): like a checkbox formula NOT(ISBLANK(CI)).
+  // The way back to green: fix the cause, or quarantine the test with
+  // test.fail / test.fixme and a defect annotation (quarantine-demo.spec.ts).
+  failOnFlakyTests: !!process.env.CI,
+
   // How many tests run at the same time (each "worker" is one running process).
   // On CI: 1 at a time (GitHub's free machine is small). On your Mac: Playwright decides.
   workers: process.env.CI ? 1 : undefined,
