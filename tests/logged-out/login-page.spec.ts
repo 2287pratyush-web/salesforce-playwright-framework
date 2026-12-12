@@ -27,13 +27,16 @@ import { test, expect } from '../../fixtures/fixtures';
 // elements that aren't in LoginPage.
 test('Login Page Test', async ({ page, loginPage }) => {
     // The browser tab's title contains "Salesforce" (a regex: /Salesforce/).
-    await expect(page).toHaveTitle(/Salesforce/)
+    await expect(page).toHaveTitle(/Salesforce/);
     // The key elements are on screen. `toBeVisible` keeps retrying for up to
     // 5 s (web-first assertion), so no sleeps are needed.
+    // The Username box (locator kept in LoginPage.usernameBox).
     await expect(loginPage.usernameBox).toBeVisible();
+    // The Log In button (LoginPage.loginButton).
     await expect(loginPage.loginButton).toBeVisible();
 });
 
+// Journey: the "Forgot Your Password?" link takes you to the reset page.
 test('Forgot password link opens the reset page', async ({ page, loginPage }) => {
     // Act: click the link (the click waits until the link is ready on its own).
     await loginPage.forgotPasswordLink.click();
@@ -44,6 +47,7 @@ test('Forgot password link opens the reset page', async ({ page, loginPage }) =>
     await expect(page.getByRole('heading', { name: 'Reset Your Password' })).toBeVisible();
 });
 
+// Two-step login: after a username, Salesforce asks for the password.
 test('Password screen appears after entering a username', async ({ page, loginPage }) => {
     // A made-up username (synthetic data; never a real account).
     // enterUsername types it and clicks Log In.
@@ -53,6 +57,8 @@ test('Password screen appears after entering a username', async ({ page, loginPa
     await expect(page.getByRole('textbox', { name: 'Password' })).toBeVisible();
 });
 
+// The "Remember me" checkbox starts unticked and can be ticked.
+// (`loginPage` is asked for only so the login screen is already open.)
 test('Remember me can be ticked', async ({ page, loginPage }) => {
     // Store the locator in a variable (`const`) so we can use it three times.
     // Found by role + name (what the user sees): stable across Salesforce releases.

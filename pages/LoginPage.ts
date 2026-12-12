@@ -27,15 +27,16 @@ import type { Page, Locator } from '@playwright/test';
 export class LoginPage {
     // The object's properties: what every LoginPage holds.
     // `readonly` = set once in the constructor, never changed after.
-    readonly page: Page;
-    readonly usernameBox: Locator;
-    readonly loginButton: Locator;
-    readonly forgotPasswordLink: Locator;
+    readonly page: Page;               // the test's browser tab (used by goto and the actions)
+    readonly usernameBox: Locator;     // the Username box (enterUsername; login-page.spec.ts test 1)
+    readonly loginButton: Locator;     // the Log In button (enterUsername; test 1)
+    readonly forgotPasswordLink: Locator; // the "Forgot Your Password?" link (test 2)
 
     // The constructor runs once when a test writes `new LoginPage(page)`.
     // It receives the test's browser tab and stores the locators.
     // `this` = "the object being built right now".
     constructor(page: Page) {
+        // Keep the tab, so goto() and the actions can use it.
         this.page = page;
         // The Username box. getByRole = find by what the element IS (a textbox)
         // and its visible label ('Username'), the way a user or screen reader

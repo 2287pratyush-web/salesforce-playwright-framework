@@ -59,6 +59,7 @@ export class AccountPage {
     // `async` = this method waits for slow things, so callers must `await` it.
     // Called by: both tests in account.spec.ts, and opportunity.spec.ts step 1.
     async goto() {
+        // Go to the Accounts list (path only; baseURL adds the org address).
         await this.page.goto('/lightning/o/Account/list');
     }
 

@@ -34,9 +34,9 @@ import path from 'path';
 // it no matter which folder you run the command from.
 dotenv.config({ path: path.resolve(__dirname, '.env') });
 
-/**
- * See https://playwright.dev/docs/test-configuration.
- */
+// The settings for every run (all options: https://playwright.dev/docs/test-configuration).
+// `export default` = the one thing this file gives Playwright; defineConfig
+// only adds type checking (VS Code warns about a mistyped option).
 export default defineConfig({
   // Where the test files live. Playwright looks inside this folder only.
   testDir: './tests',
@@ -101,6 +101,7 @@ export default defineConfig({
     //    No key card and no `dependencies`, so these run even when login is broken.
     //    This is the only group CI runs for now (CI can't log in to Salesforce yet).
     {
+      // The project's name: shown in reports and used by --project=logged-out.
       name: 'logged-out',
       // Every `.spec.ts` file inside tests/logged-out/ belongs here. The FOLDER
       // decides the project: a new test is included just by saving it there,
@@ -116,10 +117,13 @@ export default defineConfig({
 
     // 3. The `logged-in` project = the office floor: tests that need a session.
     {
+      // Shown in reports; used by --project=logged-in.
       name: 'logged-in',
       // Every `.spec.ts` file inside tests/logged-in/ (same idea as above).
       testMatch: /logged-in\/.*\.spec\.ts/,
+      // Browser settings for these tests: Chrome desktop, plus the key card.
       use: {
+        // Chrome's desktop settings, copied in (the `...` spread, as above).
         ...devices['Desktop Chrome'],
         // Every test starts with the saved session.
         // `storageState` = the key card: a JSON file of logged-in cookies.
