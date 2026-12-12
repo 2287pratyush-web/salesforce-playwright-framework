@@ -9,10 +9,12 @@
 // (strict mode violation). Unique per run is not unique per test in parallel.
 //
 // HOW IT'S LINKED
-//   Used by: tests/logged-in/account.spec.ts (`creates an Account`) and
-//            tests/logged-in/opportunity.spec.ts (Account and Opportunity names).
+//   Used by: tests/logged-in/account.spec.ts (`creates an Account`),
+//            tests/logged-in/opportunity.spec.ts (Account and Opportunity names),
+//            fixtures/fixtures.ts → the `testAccount` fixture ('PW API Account').
 //   The name it returns is then handed to AccountPage.createAccount() /
-//   OpportunityPage.createOpportunity(), and the tests check for it on screen.
+//   OpportunityPage.createOpportunity() (UI), or to createAccount() in
+//   utils/salesforceApi.ts (API), and the tests check for it on screen.
 // =============================================================================
 
 // `prefix` = what the record is, e.g. 'PW Account'. Returns text (`: string`),

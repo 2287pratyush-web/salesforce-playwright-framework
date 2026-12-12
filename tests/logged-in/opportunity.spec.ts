@@ -9,8 +9,10 @@
 // are typed, its list has a "Show more results for…" option with the same text,
 // and the Close Date must match the user's locale (month/day/year here).
 // Both page objects come from fixtures; no `new` in the test.
-// Leaves one Account and one Opportunity per run (clean-up via the REST API is
-// next on the roadmap).
+// Still leaves one Account and one Opportunity per run: its Account is made
+// through the UI here. The REST API helpers and the `testAccount` fixture
+// (utils/salesforceApi.ts, fixtures/fixtures.ts) now exist; moving this test's
+// Account onto them, plus an Opportunity delete, is on the roadmap.
 //
 // HOW IT'S LINKED (one run of this test, in order)
 //   1. playwright.config.ts → `logged-in` project: runs after `setup`

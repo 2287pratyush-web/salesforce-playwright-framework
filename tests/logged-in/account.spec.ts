@@ -3,7 +3,10 @@
 // -----------------------------------------------------------------------------
 // 1. `Accounts tab opens`: opens the Accounts list view and checks the URL.
 // 2. `creates an Account`: creates an Account through the UI with a unique
-//    name and checks the record page shows it.
+//    name and checks the record page shows it. This is the one test that
+//    creates an Account through the SCREEN on purpose (it tests the New → Save
+//    form itself); tests that only need an Account get it through the API
+//    (`testAccount` fixture). It still leaves its Account in the org.
 // It lives in tests/logged-in/, so the `logged-in` project picks it up by
 // folder: it runs after `setup` and starts with the saved session.
 // History: when the config listed file names one by one, this new file was
