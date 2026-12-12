@@ -5,7 +5,9 @@
   "main": "index.js",
   "scripts": {
     "test": "playwright test",
-    "report": "playwright show-report"
+    "report": "playwright show-report",
+    "check:comments": "node tools/check-comments.mjs",
+    "prepare": "git config core.hooksPath .githooks || true"
   },
   "keywords": [
     "salesforce",
