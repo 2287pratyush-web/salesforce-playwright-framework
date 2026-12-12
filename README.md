@@ -25,6 +25,13 @@ Salesforce Lightning is hard to automate reliably: the page structure is generat
 
 - Our own Playwright fixtures, added with `test.extend`. A test asks for `loginPage`, `accountPage` or `opportunityPage` by name and gets the page object already built, so set-up code lives in one place instead of being repeated in every test. Each fixture is built fresh for every test that asks for it, so tests stay independent.
 - `loginPage` also opens the login screen; the record-page fixtures don't navigate, because a test can ask for several and the test should decide where to go.
+- `testAccount` creates an Account **through the REST API** before the test and **deletes it after**, in the fixture's clean-up step (after `use`), so it runs even when the test fails. This was checked by breaking a test on purpose: it went red and the record was still deleted.
+
+**Test data through the REST API** (`utils/salesforceApi.ts`)
+
+- Records a test only *needs* (preconditions) are created with one REST call instead of clicking through the UI: faster, not affected by UI changes, and the returned Id makes clean-up exact. Creating a record through the UI is still covered by its own test.
+- `createAccount` (POST, expects 201) and `deleteAccount` (DELETE, expects 204), sent with Playwright's built-in `request` client.
+- The access token and org address come from the Salesforce CLI session already on the machine; nothing is stored in the repo and the token is never logged. Newer CLI versions redact the token in `sf org display`, so the token is read with `sf org auth show-access-token` and the address and API version with `sf org display`.
 
 **Tests**
 
@@ -32,6 +39,8 @@ Salesforce Lightning is hard to automate reliably: the page structure is generat
 - **Home page opens** (`tests/logged-in/home.spec.ts`): a smoke test proving the saved session works.
 - **Accounts** (`tests/logged-in/account.spec.ts`): the list view opens; **creates an Account** with a unique name and checks the record page.
 - **Account → Opportunity end to end** (`tests/logged-in/opportunity.spec.ts`): creates an Account, then an Opportunity for it through the Account lookup and Stage picklist, and checks the Opportunity page links to *that* Account.
+- **API set-up, UI check** (`tests/logged-in/api-data.spec.ts`): the `testAccount` fixture creates the Account through the API; the test opens its record page and checks the heading; the fixture deletes it afterwards.
+- **Negative API tests** (`tests/logged-in/api-negative.spec.ts`): a missing required field returns 400 `REQUIRED_FIELD_MISSING`, a fake token 401 `INVALID_SESSION_ID`, an unknown record Id 404 `NOT_FOUND`. Each test checks the status code **and** the error code, because the same status can have different causes.
 - **Waiting demo on a fake slow page** (`tests/logged-out/flaky-demo.spec.ts`): web-first assertions and auto-waiting instead of hard sleeps, on a small made-up page with random delays.
 
 **Folder structure**
@@ -39,7 +48,7 @@ Salesforce Lightning is hard to automate reliably: the page structure is generat
 ```
 pages/            page objects: one class per screen (locators + actions, no assertions)
 fixtures/         our Playwright fixtures (ready-made preconditions for tests)
-utils/            small helpers shared by tests (unique test-data names)
+utils/            small helpers shared by tests (unique test-data names, REST API calls)
 tests/
   auth.setup.ts   the login step (setup project)
   logged-out/     tests that need no session (what CI runs today)
@@ -54,7 +63,7 @@ playwright.config.ts   projects, retries, reporters, baseURL from .env
 
 - **Recordings are drafts.** Playwright's recorder (codegen) picked Salesforce's generated ids (`[id="1007:0"]`), which aren't tied to a field: the same id was clicked on two different lists, and one recorded test failed on one run and passed on the next. Recorded steps are rewritten with role locators, unique data and assertions before they join the suite.
 - **Salesforce form traps handled:** a lookup only searches when keys are typed (`pressSequentially`, not `fill`); its list includes a "Show more results for…" option with the same text (`exact: true`); dates must match the user's locale.
-- **Unique test data per test** (`utils/names.ts`: `uniqueName('PW Account')` → `PW Account 3f9a2c1e`). A timestamp alone wasn't enough: in a parallel run, two tests created Accounts in the same millisecond with the same name, and the lookup found both. Clean-up through the REST API is next.
+- **Unique test data per test** (`utils/names.ts`: `uniqueName('PW Account')` → `PW Account 3f9a2c1e`). A timestamp alone wasn't enough: in a parallel run, two tests created Accounts in the same millisecond with the same name, and the lookup found both.
 - Locators follow a priority list: role → label → text → test ID → CSS/XPath only as a last resort. We use role and name (`getByRole`), not XPath, because XPath depends on the page's structure, which changes with page loads and Salesforce releases.
 - No hard waits (`waitForTimeout`): actions auto-wait and assertions retry.
 - **No org details in the code.** The org address and CLI alias come from a git-ignored `.env` file (see `.env.example`); tests use paths only (`page.goto('/lightning/page/home')`), so the same tests run against Dev or UAT by changing configuration.
@@ -84,7 +93,8 @@ npm run report                  # open the HTML report
 - [ ] Auto-waiting and web-first assertions: demo done; real Lightning spinners next, now that tests can log in
 - [ ] Login once per persona with saved sessions: admin persona done (setup project + CLI login link); more personas next
 - [x] Page Object Model: `LoginPage`, `AccountPage`, `OpportunityPage`
-- [ ] Framework structure, fixtures, API test data: fixtures for all page objects and folder-based structure done; API test data and clean-up next
+- [x] Framework structure, fixtures, API test data: fixtures for all page objects, folder-based structure, REST API test data with clean-up in a fixture, negative API tests
+- [ ] More records through the API (Opportunity test still creates its Account through the UI); a separate browser-less `api` project
 - [x] First end-to-end test: Account → Opportunity, with a lookup and a picklist
 - [ ] CI logs in to Salesforce, so logged-in tests run on every PR
 

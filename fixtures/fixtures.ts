@@ -17,14 +17,20 @@
 // page. A test can ask for both, and Playwright builds every requested fixture
 // before the test's first line: two fixtures that each called goto() would leave
 // the browser on whichever ran last. The test decides where to go and when.
+// testAccount is the first fixture with real CLEANUP (lines after `use`): it
+// creates an Account through the API before the test and deletes it after,
+// even when the test fails (proven 12 Dec: test broken on purpose → red, and
+// the Account count in the org stayed the same).
 //
 // HOW IT'S LINKED
-//   Imports:   the three page objects from pages/.
+//   Imports:   the three page objects from pages/; createAccount/deleteAccount
+//              from utils/salesforceApi.ts; uniqueName from utils/names.ts.
 //   Used by:   every test file that writes
 //              `import { test, expect } from '../../fixtures/fixtures'`:
 //                loginPage       → tests/logged-out/login-page.spec.ts
 //                accountPage     → tests/logged-in/account.spec.ts, opportunity.spec.ts
 //                opportunityPage → tests/logged-in/opportunity.spec.ts
+//                testAccount     → tests/logged-in/api-data.spec.ts
 //   A test gets a fixture just by naming it: `async ({ page, accountPage }) =>`.
 // =============================================================================
 
@@ -36,6 +42,10 @@ import { LoginPage } from '../pages/LoginPage';
 // The record-page objects (one `../`: fixtures/ sits next to pages/).
 import { AccountPage } from '../pages/AccountPage';
 import { OpportunityPage } from '../pages/OpportunityPage';
+// API helpers (create/delete an Account with one REST call each) and the
+// unique-name helper, both used by the testAccount fixture below.
+import { createAccount, deleteAccount } from '../utils/salesforceApi';
+import { uniqueName } from '../utils/names';
 
 // A TypeScript type: the list of our fixtures and what each one gives the test.
 // Add a line here for every new fixture (e.g. homePage: HomePage).
@@ -43,6 +53,9 @@ type MyFixtures = {
     loginPage: LoginPage;
     accountPage: AccountPage;
     opportunityPage: OpportunityPage;
+    // testAccount gives the test an object with two values: the new record's
+    // Id and its name. The test reads them with a dot: testAccount.id / .name
+    testAccount: { id: string; name: string };
 };
 
 // `base.extend<MyFixtures>({...})` = "take Playwright's normal test and add our
@@ -77,6 +90,30 @@ export const test = base.extend<MyFixtures>({
     // for the test's tab and hands it over.
     opportunityPage: async ({ page }, use) => {
         await use(new OpportunityPage(page));
+    },
+
+    // How to build the `testAccount` fixture: an Account made through the API
+    // before the test and deleted after it (a Precondition + Clean-up step).
+    // `{ request }` = Playwright's built-in API client (no browser), handed to
+    // the helpers in utils/salesforceApi.ts.
+    // Order for a test that asks for `{ page, testAccount }`:
+    //   1. a unique name is made, e.g. "PW API Account 3f9a2c1e"
+    //   2. createAccount sends one POST → 201 → gives back the new Id
+    //   3. `use({ id, name })` hands both to the test; the test runs
+    //   4. pass OR fail, the line after `use` runs: deleteAccount sends one
+    //      DELETE for that Id → 204. A delete written at the end of the TEST
+    //      would be skipped when an earlier line failed; here it can't be.
+    testAccount: async ({ request }, use) => {
+        // Unique per test, so parallel tests never share a name (utils/names.ts).
+        const name = uniqueName('PW API Account');
+        // Create it through the API; keep the Id for the clean-up below.
+        const id = await createAccount(request, name);
+
+        // Hand { id, name } to the test and wait here until it finishes.
+        await use({ id, name });
+
+        // Clean-up: delete exactly the record this fixture created.
+        await deleteAccount(request, id);
     },
 
 });
