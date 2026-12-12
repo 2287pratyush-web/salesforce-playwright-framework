@@ -90,8 +90,10 @@ function sfJson(command: string) {
 //     apiVersion were undefined, so the address became
 //     "undefined/services/data/vundefined/…" → 404 Not Found.
 //   - fix: run both and take each value from the command that has it.
-// Called by: createAccount() and deleteAccount() below.
-function getSession(): Session {
+// Called by: createAccount() and deleteAccount() below, and by
+// tests/logged-in/api-negative.spec.ts (`export` lets other files import it),
+// which sends deliberately BAD requests the helpers would refuse to send.
+export function getSession(): Session {
     // `!cached` = "nothing remembered yet": true only on the first call.
     if (!cached) {
         // Command 1: org address + API version (its token is only REDACTED text).
