@@ -75,8 +75,12 @@ let cached: Session | undefined;
 //      `{ status, result }`, so `.result` keeps only the useful part.
 // Called by: getSession() (the lines `const org = …` and `const auth = …`).
 function sfJson(command: string) {
+    // Steps 1 + 2: build the full command, run it, wait, keep its output as text.
+    // `{ ...process.env, FORCE_COLOR: '0' }` = copy every environment variable
+    // (so `sf` still finds its login) and add one that turns colours off.
     const output = execSync(`${command} --target-org ${process.env.SF_ORG_ALIAS} --json`,
         { env: { ...process.env, FORCE_COLOR: '0' } }).toString();
+    // Step 3: text → object, then keep only its `result` part.
     return JSON.parse(output).result;
 }
 
@@ -132,7 +136,9 @@ export async function createAccount(request: APIRequestContext, name: string): P
     // POST = "create". The object's API name goes at the end of the address:
     // https://<your-org>.my.salesforce.com/services/data/v68.0/sobjects/Account
     const response = await request.post(
+        // Where to send it (the Account object's REST address).
         `${instanceUrl}/services/data/v${apiVersion}/sobjects/Account`,
+        // What to send with it: the key (headers) and the fields (data).
         {
             // The key, sent the standard way: "Authorization: Bearer <token>"
             // (in Postman: the Authorization tab).
@@ -162,11 +168,13 @@ export async function createAccount(request: APIRequestContext, name: string): P
 // Called by: the `testAccount` fixture in fixtures/fixtures.ts (after `use`,
 // so it runs even when the test fails: proven 12 Dec by breaking the test).
 export async function deleteAccount(request: APIRequestContext, id: string): Promise<void> {
+    // The same three things as createAccount (the CLI doesn't run again: cached).
     const { accessToken, instanceUrl, apiVersion } = getSession();
 
     // e.g. …/services/data/v68.0/sobjects/Account/001g8…
     const response = await request.delete(
         `${instanceUrl}/services/data/v${apiVersion}/sobjects/Account/${id}`,
+        // Only the key: a DELETE sends no data.
         { headers: { Authorization: `Bearer ${accessToken}` } },
     );
 

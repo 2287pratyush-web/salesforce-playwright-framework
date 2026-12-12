@@ -41,19 +41,19 @@ import { test as base } from '@playwright/test';
 // Our page object for the login screen.
 import { LoginPage } from '../pages/LoginPage';
 // The record-page objects (one `../`: fixtures/ sits next to pages/).
-import { AccountPage } from '../pages/AccountPage';
-import { OpportunityPage } from '../pages/OpportunityPage';
+import { AccountPage } from '../pages/AccountPage';         // for the accountPage fixture
+import { OpportunityPage } from '../pages/OpportunityPage'; // for the opportunityPage fixture
 // API helpers (create/delete an Account with one REST call each) and the
 // unique-name helper, both used by the testAccount fixture below.
-import { createAccount, deleteAccount } from '../utils/salesforceApi';
-import { uniqueName } from '../utils/names';
+import { createAccount, deleteAccount } from '../utils/salesforceApi'; // POST 201 / DELETE 204
+import { uniqueName } from '../utils/names';                            // "PW API Account 3f9a2c1e"
 
 // A TypeScript type: the list of our fixtures and what each one gives the test.
 // Add a line here for every new fixture (e.g. homePage: HomePage).
 type MyFixtures = {
-    loginPage: LoginPage;
-    accountPage: AccountPage;
-    opportunityPage: OpportunityPage;
+    loginPage: LoginPage;             // a LoginPage, login screen already open
+    accountPage: AccountPage;         // an AccountPage (not navigated)
+    opportunityPage: OpportunityPage; // an OpportunityPage (not navigated)
     // testAccount gives the test an object with two values: the new record's
     // Id and its name. The test reads them with a dot: testAccount.id / .name
     testAccount: { id: string; name: string };
@@ -70,6 +70,7 @@ export const test = base.extend<MyFixtures>({
     loginPage: async ({ page }, use) => {
         // Set up: build the page object for this tab, then open the login screen.
         const loginPage = new LoginPage(page);
+        // Open the login screen (LoginPage.goto).
         await loginPage.goto();
 
         // Hand it to the test and wait here until the test finishes.
@@ -84,12 +85,14 @@ export const test = base.extend<MyFixtures>({
     // and `use(...)` hands the finished object to the test.
     // No goto(): see the header (the test opens the page itself).
     accountPage: async ({ page }, use) => {
+        // Build it for this tab and hand it straight to the test (no clean-up).
         await use(new AccountPage(page));
     },
 
     // Same for Opportunities: builds an OpportunityPage (pages/OpportunityPage.ts)
     // for the test's tab and hands it over.
     opportunityPage: async ({ page }, use) => {
+        // Build it for this tab and hand it straight to the test (no clean-up).
         await use(new OpportunityPage(page));
     },
 

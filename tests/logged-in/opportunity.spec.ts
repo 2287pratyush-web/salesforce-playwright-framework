@@ -36,7 +36,10 @@ import { uniqueName } from '../../utils/names';
 //   opportunityPage = OpportunityPage for that tab (our fixture)
 test('creates an Opportunity on a new Account', async ({ page, accountPage, opportunityPage }) => {
     // Unique names per test (a random part, safe in parallel runs).
+    // The Account's name: typed in step 1, searched in the lookup in step 2,
+    // and checked as the link on the Opportunity page.
     const accountName = uniqueName('PW Account');
+    // The Opportunity's name: typed in step 2 and checked as its heading.
     const oppName = uniqueName('PW Opp');
 
     // 1. Create the Account

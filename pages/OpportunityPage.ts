@@ -45,17 +45,18 @@ export class OpportunityPage {
         this.page = page;
         // Each line: find by role + the label a user sees. All used in
         // createOpportunity(). `combobox` = a field that opens a list.
-        this.newButton = page.getByRole('button', { name: 'New' });
-        this.nameBox = page.getByRole('textbox', { name: 'Opportunity Name' });
-        this.accountLookup = page.getByRole('combobox', { name: 'Account Name' });
-        this.closeDateBox = page.getByRole('textbox', { name: 'Close Date' });
-        this.stagePicklist = page.getByRole('combobox', { name: 'Stage' });
-        this.saveButton = page.getByRole('button', { name: 'Save', exact: true });
+        this.newButton = page.getByRole('button', { name: 'New' });                 // the list view's New button
+        this.nameBox = page.getByRole('textbox', { name: 'Opportunity Name' });     // the name field
+        this.accountLookup = page.getByRole('combobox', { name: 'Account Name' });  // the Account lookup
+        this.closeDateBox = page.getByRole('textbox', { name: 'Close Date' });      // the date field
+        this.stagePicklist = page.getByRole('combobox', { name: 'Stage' });         // the Stage picklist
+        this.saveButton = page.getByRole('button', { name: 'Save', exact: true });  // exact: not "Save & New"
     }
 
     // Opens the Opportunities list view (a path: `baseURL` adds the org address).
     // Called by: opportunity.spec.ts step 2, before createOpportunity().
     async goto() {
+        // Go to the Opportunities list (path only; baseURL adds the org address).
         await this.page.goto('/lightning/o/Opportunity/list');
     }
 
@@ -84,7 +85,9 @@ export class OpportunityPage {
         // Picklist: click Stage to open its list, then click the value. Each
         // choice in the list has role `option`; 'Prospecting' never changes, so
         // a fixed name is fine here.
+        // Open the Stage list...
         await this.stagePicklist.click();
+        // ...and click the 'Prospecting' choice in it.
         await this.page.getByRole('option', { name: 'Prospecting' }).click();
         // Click "Save": Salesforce saves (if every field is valid) and opens the
         // record page. If a field is wrong (e.g. date format), the form stays
