@@ -1,0 +1,13 @@
+#!/bin/bash
+# =============================================================================
+# pre-commit: runs before every `git commit` in this repo
+# -----------------------------------------------------------------------------
+# Blocks the commit if the comments have drifted from the code (missing header,
+# a HOW IT'S LINKED block that doesn't list a new importer, a missing
+# "Called by", teaching leftovers, stale "is next" notes).
+# Switched on by `npm ci` / `npm install` (the "prepare" script in
+# package.json sets `git config core.hooksPath .githooks`).
+# HOW IT'S LINKED: runs tools/check-comments.mjs. Emergency bypass (avoid):
+# git commit --no-verify
+# =============================================================================
+node tools/check-comments.mjs || exit 1

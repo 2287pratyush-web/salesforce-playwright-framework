@@ -22,6 +22,8 @@
 // crypto.randomUUID() = a random ID (built into Node); .slice(0, 8) keeps the
 // first 8 characters: about 4 billion combinations, still short to read.
 // `export function` = a reusable piece of code other files can import.
+// Called by: account.spec.ts, opportunity.spec.ts and the `testAccount` fixture
+// (fixtures/fixtures.ts).
 export function uniqueName(prefix: string): string {
     // Backticks + `${}` (template literal): build the text from the prefix, a
     // space, and the first 8 characters of a random ID.

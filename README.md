@@ -68,6 +68,10 @@ playwright.config.ts   projects, retries, reporters, baseURL from .env
 - No hard waits (`waitForTimeout`): actions auto-wait and assertions retry.
 - **No org details in the code.** The org address and CLI alias come from a git-ignored `.env` file (see `.env.example`); tests use paths only (`page.goto('/lightning/page/home')`), so the same tests run against Dev or UAT by changing configuration.
 
+**Documentation that can't drift** (`tools/check-comments.mjs`)
+
+- Every file opens with a header and a *HOW IT'S LINKED* block (what uses it, what it calls). A script checks, before every commit and on every PR, that each file's block names every file that imports it, that exported functions say who calls them, and that no stale notes ("is next") or exercise leftovers remain. Comment quality is still reviewed by a person; the structure and links are checked by the machine.
+
 **Running and evidence**
 
 - A GitHub Actions workflow runs on every pull request. **For now CI runs the `logged-out` project only**, because the CI machine has no Salesforce login yet; logged-in tests are run locally before each PR. CI authentication is on the roadmap.

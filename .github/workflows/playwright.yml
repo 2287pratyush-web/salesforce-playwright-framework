@@ -33,6 +33,10 @@ jobs:
       # `npm ci` = install the exact package versions in package-lock.json
       # (stricter than `npm install`, so CI matches your machine).
       - run: npm ci
+      # Fail the PR if the comments have drifted from the code (headers,
+      # HOW IT'S LINKED blocks, "Called by", leftovers, stale notes). The same
+      # check runs locally before every commit (.githooks/pre-commit).
+      - run: npm run check:comments
       # Download the browsers, plus the Linux system libraries they need (--with-deps).
       - run: npx playwright install --with-deps
       # Run ONLY the `logged-out` project (tests that never log in).
