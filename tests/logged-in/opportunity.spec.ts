@@ -43,27 +43,37 @@ test('creates an Opportunity on a new Account', async ({ page, accountPage, oppo
     const oppName = uniqueName('PW Opp');
 
     // 1. Create the Account
-    // Open the Accounts list (AccountPage.goto → '/lightning/o/Account/list').
-    await accountPage.goto();
-    // New → name → Save (AccountPage.createAccount).
-    await accountPage.createAccount(accountName);
-    // Wait until the Account's record page shows its name: proves it saved, and
-    // that it exists before the lookup in step 2 searches for it.
-    await expect(page.getByRole('heading', { name: accountName })).toBeVisible();
+    // `test.step('name', async () => { ... })` groups the lines inside under one
+    // business-named step, so the HTML report and the trace show "Create Account"
+    // with its clicks folded underneath, instead of a flat list of 15 actions.
+    // A failure is then reported as "failed in step: Create Account".
+    // The `const` names above stay OUTSIDE the steps: both steps use accountName,
+    // and a const declared inside one step's { } is invisible to the other.
+    await test.step('Create Account', async () => {
+        // Open the Accounts list (AccountPage.goto → '/lightning/o/Account/list').
+        await accountPage.goto();
+        // New → name → Save (AccountPage.createAccount).
+        await accountPage.createAccount(accountName);
+        // Wait until the Account's record page shows its name: proves it saved, and
+        // that it exists before the lookup in step 2 searches for it.
+        await expect(page.getByRole('heading', { name: accountName })).toBeVisible();
+    });
 
-    // 2. Create the Opportunity for that Account
-    // Open the Opportunities list (OpportunityPage.goto).
-    await opportunityPage.goto();
-    // New → name → Account lookup → Close Date → Stage → Save
-    // (OpportunityPage.createOpportunity).
-    // Order matters: createOpportunity(name, accountName).
-    await opportunityPage.createOpportunity(oppName, accountName);
+    // 2. Create the Opportunity for that Account (a second business step, same pattern).
+    await test.step('Create Opportunity for that Account', async () => {
+        // Open the Opportunities list (OpportunityPage.goto).
+        await opportunityPage.goto();
+        // New → name → Account lookup → Close Date → Stage → Save
+        // (OpportunityPage.createOpportunity).
+        // Order matters: createOpportunity(name, accountName).
+        await opportunityPage.createOpportunity(oppName, accountName);
 
-    // 3. The checks: saved, and linked to our Account
-    // The Opportunity's record page shows its name: it saved.
-    await expect(page.getByRole('heading', { name: oppName })).toBeVisible();
-    // The end-to-end proof: the Opportunity page links to OUR Account, not just
-    // any "PW Account …". exact: true so a longer name can't match. Checked by
-    // breaking it on purpose: a wrong name fails with "element(s) not found".
-    await expect(page.getByRole('link', { name: accountName, exact: true })).toBeVisible();
+        // 3. The checks: saved, and linked to our Account
+        // The Opportunity's record page shows its name: it saved.
+        await expect(page.getByRole('heading', { name: oppName })).toBeVisible();
+        // The end-to-end proof: the Opportunity page links to OUR Account, not just
+        // any "PW Account …". exact: true so a longer name can't match. Checked by
+        // breaking it on purpose: a wrong name fails with "element(s) not found".
+        await expect(page.getByRole('link', { name: accountName, exact: true })).toBeVisible();
+    });
 });
