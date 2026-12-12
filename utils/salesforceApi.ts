@@ -21,6 +21,9 @@
 //      the answer is 201 (= created) and returns the new Id.
 //   3. After the test, deleteAccount(request, id) sends a DELETE for that Id
 //      and checks the answer is 204 (= deleted, nothing sent back).
+// getSession() is also exported on its own: the negative tests use it to get
+// the address (and, where wanted, the real token) for requests that are
+// MEANT to be refused, which createAccount would not let them send.
 //
 // The token is NEVER printed or logged: it is a live key to the org.
 //
@@ -30,7 +33,9 @@
 // HOW IT'S LINKED
 //   Used by:   fixtures/fixtures.ts → the `testAccount` fixture (createAccount
 //              before the test, deleteAccount after `use`), which
-//              tests/logged-in/api-data.spec.ts asks for.
+//              tests/logged-in/api-data.spec.ts asks for;
+//              tests/logged-in/api-negative.spec.ts → getSession() only, to
+//              send deliberately bad requests (400 / 401 / 404) itself.
 //   Calls:     the Salesforce CLI (`sf`), twice, through Node's execSync;
 //              then the org's REST API through Playwright's `request` fixture.
 //   Reads:     SF_ORG_ALIAS from .env (loaded by dotenv in playwright.config.ts),
