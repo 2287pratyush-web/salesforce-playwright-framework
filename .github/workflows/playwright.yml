@@ -46,3 +46,9 @@ jobs:
       # Gap: home.spec.ts (logged-in) doesn't run in CI until CI gets its own
       # Salesforce login (lesson CI-02).
       - run: npx playwright test --project=logged-out
+      # Keep the HTML report (with traces and screenshots) after the runner is deleted.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14
