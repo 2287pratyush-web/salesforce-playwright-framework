@@ -101,7 +101,10 @@ export default defineConfig({
   // CI's shards use `--reporter=blob`, and its merge job passes the JUnit file
   // path through the PLAYWRIGHT_JUNIT_OUTPUT_FILE environment variable.
   reporter: [
+    // Reporter 1: the HTML report in playwright-report/ (for people).
     ['html'],
+    // Reporter 2: JUnit XML, written to the file in `outputFile` (for tools).
+    // Uploaded by CI as the `junit-results` artifact (via its merge job).
     ['junit', { outputFile: 'results/junit.xml' }],
   ],
 
