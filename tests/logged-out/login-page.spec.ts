@@ -44,7 +44,7 @@ test('Forgot password link opens the reset page', async ({ page, loginPage }) =>
     await expect(page).toHaveURL(/forgotpassword/);
     // Check 2: the reset page's heading is shown. This locator is only used
     // here, so it stays in the test instead of LoginPage.
-    await expect(page.getByRole('heading', { name: 'Reset Your Password WRONG' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Reset Your Password' })).toBeVisible();
 });
 
 // Two-step login: after a username, Salesforce asks for the password.
