@@ -87,7 +87,10 @@ export default defineConfig({
   workers: process.env.CI ? 1 : undefined,
 
   // After the run, build the HTML report (open it with `npx playwright show-report`).
-  reporter: 'html',
+  reporter: [
+    ['html'],
+    ['junit', { outputFile: 'results/junit.xml' }],
+  ],
 
   // Settings shared by EVERY project below (a project can add or override them).
   use: {
