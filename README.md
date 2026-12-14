@@ -87,6 +87,13 @@ playwright.config.ts   projects, retries, reporters, baseURL from .env
 
 - Every file opens with a header and a *HOW IT'S LINKED* block (what uses it, what it calls). A script checks, before every commit and on every PR, that each file's block names every file that imports it, that exported functions say who calls them, and that no stale notes ("is next") or exercise leftovers remain. Comment quality is still reviewed by a person; the structure and links are checked by the machine.
 
+**Parallel runs and sharding**
+
+- **Workers** run tests side by side on one machine (`fullyParallel: true`). Measured on the logged-in tests: 1 worker 1.0 min → default 5 workers 28.7 s. The floor is the login plus the slowest single test (~25 s here), so the next lever is shortening slow tests (API set-up), not adding workers.
+- **On CI, 1 worker:** a small machine, and every extra worker is one more user on the same Salesforce org at once (record locks, API calls, slower Lightning pages).
+- **Sharding** splits the suite across machines (`--shard=1/2`, `--shard=2/2`); each shard logs in for itself, and `npx playwright merge-reports` joins their blob reports into one HTML report. Tried locally; worth it only for a long suite, because every shard repeats the set-up.
+- **Serial mode** (`test.describe.configure({ mode: 'serial' })`) only for a genuinely ordered journey: after a failure the rest of the group is reported "did not run" (`serial-demo.spec.ts`). The default is independent tests with their own data.
+
 **Running and evidence**
 
 - A GitHub Actions workflow runs on every pull request. **For now CI runs the `logged-out` project only**, because the CI machine has no Salesforce login yet; logged-in tests are run locally before each PR. CI authentication is on the roadmap.
@@ -117,7 +124,8 @@ npm run report                  # open the HTML report
 - [ ] More records through the API (Opportunity test still creates its Account through the UI); a separate browser-less `api` project
 - [x] First end-to-end test: Account → Opportunity, with a lookup and a picklist
 - [x] Flaky-test policy: retries with traces, flaky fails the build on CI, quarantine with a defect and a two-week limit, `test.step`, soft assertions, `expect.poll` and `toPass`
-- [ ] Parallel runs and sharding; HTML report and traces kept as CI artifacts
+- [x] Parallel runs and sharding: workers measured, `fullyParallel`, serial mode, two shards merged into one report (locally)
+- [ ] HTML report and traces kept as CI artifacts; sharded CI run with a merged report
 - [ ] CI logs in to Salesforce, so logged-in tests run on every PR
 
 ## Security

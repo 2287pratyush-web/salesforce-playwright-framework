@@ -42,7 +42,12 @@ export default defineConfig({
   testDir: './tests',
 
   // Run tests side by side (in parallel), even tests inside the same file.
-  // Safe because every test gets its own fresh browser context (incognito window).
+  // Safe because every test gets its own fresh browser context (incognito window)
+  // AND creates its own data with a unique name (utils/names.ts).
+  // true  = workers share out single TESTS; false = whole FILES (a file's tests
+  //         then run in order in one worker). Measured 14 Dec 2026: same time
+  //         either way here (~27 s), because the slowest test is alone in its file.
+  // A group that must run in order uses serial mode (serial-demo.spec.ts).
   fullyParallel: true,
 
   // `process.env.CI` is "true" on GitHub's machine and empty on your Mac.
@@ -67,8 +72,18 @@ export default defineConfig({
   // test.fail / test.fixme and a defect annotation (quarantine-demo.spec.ts).
   failOnFlakyTests: !!process.env.CI,
 
-  // How many tests run at the same time (each "worker" is one running process).
-  // On CI: 1 at a time (GitHub's free machine is small). On your Mac: Playwright decides.
+  // How many tests run at the same time ON ONE MACHINE (each "worker" is one
+  // running process with its own browser).
+  // On CI: 1 at a time: GitHub's free machine is small, and every extra worker
+  // is one more user hitting the same Salesforce org at once (record locks,
+  // API calls, slower pages → flaky). On your Mac: Playwright decides (half the
+  // CPU cores). Measured 14 Dec 2026, logged-in tests: 1 worker 1.0 min,
+  // default (5) 28.7 s. The floor = login + the slowest single test (~25 s);
+  // no number of workers goes below it.
+  // More machines = sharding: `--shard=1/2` on machine 1, `--shard=2/2` on
+  // machine 2 (each runs its share), then `merge-reports` joins their blob
+  // reports into one HTML report. Worth it only for a long suite: every shard
+  // repeats the set-up (install, login).
   workers: process.env.CI ? 1 : undefined,
 
   // After the run, build the HTML report (open it with `npx playwright show-report`).
