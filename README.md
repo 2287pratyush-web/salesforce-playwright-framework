@@ -97,6 +97,8 @@ playwright.config.ts   projects, retries, reporters, baseURL from .env
 **Running and evidence**
 
 - A GitHub Actions workflow runs on every pull request. **For now CI runs the `logged-out` project only**, because the CI machine has no Salesforce login yet; logged-in tests are run locally before each PR. CI authentication is on the roadmap.
+- **CI runs as two shards on two machines at the same time** (a GitHub Actions matrix), and a merge job combines their blob reports into **one HTML report** for people and **one JUnit XML file** for test-management tools (Zephyr, Xray, GitLab).
+- **Evidence is kept even when tests fail.** A CI machine is deleted when its job ends, so the report (with traces and screenshots) and the JUnit file are uploaded as artifacts (`playwright-report`, `junit-results`, kept 14 days). Upload steps and the merge job carry `if: ${{ !cancelled() }}`, because CI otherwise skips everything after a failure, which is when the evidence is needed. Checked with a test broken on purpose: before the change the run kept only its log; after it, the downloaded report showed the expected and actual heading.
 - Screenshots and a page snapshot on failure; a trace is recorded on the first retry (locally, run with `--trace on`).
 - On CI a failed test is retried twice, and the run fails if any test was flaky (see *Flaky tests* above).
 
@@ -110,7 +112,9 @@ npx playwright install          # first time only: download the browsers
 cp .env.example .env            # then put your own org address and CLI alias in .env
 npx playwright test             # run everything (setup logs in first)
 npx playwright test --project=logged-out   # only the tests that need no login (what CI runs)
-npm run report                  # open the HTML report
+npm run report                  # open the HTML report (results/junit.xml is written too)
+gh run download <run id> -n playwright-report -D ~/Downloads/ci-report   # a CI run's report
+npx playwright show-report ~/Downloads/ci-report
 ```
 
 ## Roadmap
@@ -125,7 +129,7 @@ npm run report                  # open the HTML report
 - [x] First end-to-end test: Account → Opportunity, with a lookup and a picklist
 - [x] Flaky-test policy: retries with traces, flaky fails the build on CI, quarantine with a defect and a two-week limit, `test.step`, soft assertions, `expect.poll` and `toPass`
 - [x] Parallel runs and sharding: workers measured, `fullyParallel`, serial mode, two shards merged into one report (locally)
-- [ ] HTML report and traces kept as CI artifacts; sharded CI run with a merged report
+- [x] Reporting in CI: HTML report + traces and JUnit XML kept as artifacts even on failure; two shards on CI merged into one report
 - [ ] CI logs in to Salesforce, so logged-in tests run on every PR
 
 ## Security
