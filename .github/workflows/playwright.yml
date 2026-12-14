@@ -36,13 +36,16 @@
 # The name shown in the PR's "Checks" section.
 name: Playwright tests
 
-# WHEN to run: on pull requests whose target branch is `main`.
+# WHEN to run (the trigger).
 on:
+  # On pull requests (opened, or new commits pushed to them)...
   pull_request:
+    # ...whose target branch is `main`.
     branches: [main]
 
 # WHAT to run: two jobs, `test` (the shards) and `merge-reports`.
 jobs:
+  # Job 1, named `test` (the name `needs: [test]` refers to below).
   test:
     # The machine type: GitHub's latest Ubuntu Linux (fresh and empty each run).
     runs-on: ubuntu-latest
@@ -51,19 +54,23 @@ jobs:
       # GitHub's default (true) CANCELS the other shard as soon as one fails,
       # and its results would be lost. false = let every shard finish.
       fail-fast: false
+      # The values to copy the job over; read below as ${{ matrix.<name> }}.
       matrix:
         # One copy of the job per value: 2 values → 2 machines at once.
         # GitHub shows them as `test (1, 2)` and `test (2, 2)`.
         shardIndex: [1, 2]
         # How many shards in total (one value, so it doesn't add copies).
         shardTotal: [2]
+    # The job's steps, run top to bottom on each machine; each `-` = one step.
     steps:
       # `uses:` = run a ready-made action someone published (`@v4` = version 4).
       # Download this repo's code onto the runner.
       - uses: actions/checkout@v4
-      # Install Node.js version 22 (the same major version as on your Mac).
+      # Install Node.js...
       - uses: actions/setup-node@v4
+        # `with:` = the settings handed to the action above.
         with:
+          # ...version 22 (the same major version as on your Mac).
           node-version: 22
       # `run:` = type this command into the runner's terminal.
       # `npm ci` = install the exact package versions in package-lock.json
@@ -88,12 +95,14 @@ jobs:
       # config's HTML + JUnit (each machine has only half the results; the
       # merge job builds the real reports from both blobs).
       - run: npx playwright test --project=logged-out --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }} --reporter=blob
-      # Keep this shard's raw results so the merge job can combine them.
+      # Keep this shard's raw results so the merge job can combine them
+      # (`upload-artifact` = GitHub's ready-made action for keeping files).
       - uses: actions/upload-artifact@v4
         # GitHub skips every step after a failed one by default; this runs the
         # upload even when tests failed (only not if the run was cancelled).
         # `!` = NOT. A red run is exactly when the results are needed.
         if: ${{ !cancelled() }}
+        # The upload's settings.
         with:
           # One name per shard (blob-report-1, blob-report-2): two uploads in
           # one run can't share a name.
@@ -103,7 +112,7 @@ jobs:
           # Only needed until the merge job, minutes later.
           retention-days: 1
 
-  # Second job: combine the shards' blob reports into one HTML report + one JUnit file.
+  # Job 2: combine the shards' blob reports into one HTML report + one JUnit file.
   merge-reports:
     # Start only after every `test` job (both shards) has finished.
     needs: [test]
@@ -111,22 +120,33 @@ jobs:
     # need it are skipped. This runs the merge anyway, so a red run still
     # gets its report.
     if: ${{ !cancelled() }}
+    # A fresh Linux machine of its own (it doesn't share the shards' machines,
+    # which is why the blobs travel as artifacts).
     runs-on: ubuntu-latest
+    # The merge job's steps, top to bottom.
     steps:
-      # Same set-up as the test job: code, Node, packages (merge-reports is
-      # part of Playwright). No browsers: this job runs no tests.
+      # Same set-up as the test job (code, Node 22, packages): merge-reports is
+      # part of Playwright, so it must be installed. No browsers: this job
+      # runs no tests.
+      # Download this repo's code.
       - uses: actions/checkout@v4
+      # Install Node.js...
       - uses: actions/setup-node@v4
+        # (settings for the action above)
         with:
+          # ...version 22.
           node-version: 22
+      # Install the exact package versions (Playwright included).
       - run: npm ci
       # Download every shard's blob artifact into ONE folder.
       - uses: actions/download-artifact@v4
+        # The download's settings.
         with:
-          # `*` = any ending: blob-report-1 and blob-report-2.
+          # Which artifacts: `*` = any ending, so blob-report-1 and blob-report-2.
           pattern: blob-report-*
           # Put the files from both artifacts in one folder (not a subfolder each).
           merge-multiple: true
+          # The folder to put them in (read by merge-reports below).
           path: all-blob-reports/
       # Build ONE HTML report (playwright-report/) and ONE JUnit file from all
       # shards. `--reporter=html,junit` gives reporter NAMES only, so the
@@ -137,24 +157,36 @@ jobs:
       - run: npx playwright merge-reports --reporter=html,junit ./all-blob-reports
         # `env:` = environment variables for this one command (NAME: value).
         env:
+          # Where the JUnit reporter writes its file (read by the upload below).
           PLAYWRIGHT_JUNIT_OUTPUT_FILE: results/junit.xml
       # Keep the merged HTML report (with traces and screenshots of failed tests).
       # `name:` on the `-` line = the step's label on GitHub; `name:` under
       # `with:` = the artifact's name.
       - name: Playwright report
+        # GitHub's ready-made action for keeping files.
         uses: actions/upload-artifact@v4
+        # Run even if an earlier step failed (not if cancelled).
         if: ${{ !cancelled() }}
+        # The upload's settings.
         with:
+          # The artifact's name on the run page (and for `gh run download -n`).
           name: playwright-report
+          # The folder merge-reports wrote the HTML report to.
           path: playwright-report/
           # Long enough to investigate a red build; storage doesn't pile up.
           retention-days: 14
       # Keep the JUnit XML: the standard results file test-management tools
       # import (one <testcase> per test, <failure> inside a failed one).
       - name: JUnit report
+        # Same action as above.
         uses: actions/upload-artifact@v4
+        # Run even if an earlier step failed (not if cancelled).
         if: ${{ !cancelled() }}
+        # The upload's settings.
         with:
+          # The artifact's name (the same on every run, so imports can find it).
           name: junit-results
+          # The file set by PLAYWRIGHT_JUNIT_OUTPUT_FILE above.
           path: results/junit.xml
+          # Same 14 days as the HTML report.
           retention-days: 14

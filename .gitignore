@@ -5,12 +5,19 @@
 # Playwright: installed packages, run output (results, reports; /results/ =
 # the JUnit XML file) and playwright/.auth/ = the saved logins (key cards).
 # Those hold LIVE sessions.
+# Installed packages (rebuilt by `npm ci`).
 node_modules/
+# Per-test output: screenshots, traces, error context of failed tests.
 /test-results/
+# The HTML report (`npx playwright show-report`).
 /playwright-report/
+# Raw shard results (`--reporter=blob`), combined by `merge-reports`.
 /blob-report/
+# The JUnit XML file (reporter set in playwright.config.ts).
 /results/
+# Playwright's own cache.
 /playwright/.cache/
+# Saved logins (key cards): live sessions, never committed.
 /playwright/.auth/
 # macOS
 .DS_Store
