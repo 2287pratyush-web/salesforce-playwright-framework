@@ -1,11 +1,36 @@
 # =============================================================================
 # playwright.yml: the CI workflow (GitHub Actions)
 # -----------------------------------------------------------------------------
-# Every time a pull request targets `main`, GitHub starts a fresh Linux machine
-# (the "runner") and follows the steps below, top to bottom. If any step fails,
-# the PR shows a red cross, so broken tests are caught before merging.
+# Every time a pull request targets `main`, GitHub runs two jobs:
+#   1. `test`: runs twice AT THE SAME TIME on two fresh Linux machines
+#      ("runners"), each running its half of the logged-out tests (a "shard").
+#      Each uploads its raw results (a blob report) as an artifact.
+#   2. `merge-reports`: waits for both shards, downloads their blobs and
+#      builds ONE HTML report (for people) and ONE JUnit XML file (for tools
+#      such as Zephyr, Xray or GitLab), and uploads both as artifacts.
+# Why artifacts: a runner is deleted when its job ends, and everything written
+# on it (reports, traces, screenshots) goes with it. An artifact is a file
+# GitHub keeps with the run; download it from the run page or with
+# `gh run download <run id> -n playwright-report -D <folder>`.
+# If a step fails, the PR shows a red cross, so broken tests are caught
+# before merging.
 # YAML rules: indentation (spaces) shows what belongs to what; `-` starts a
-# list item; `#` starts a comment.
+# list item (every step is one); `#` starts a comment.
+#
+# HOW IT'S LINKED
+#   Runs:     npm run check:comments (tools/check-comments.mjs),
+#             npx playwright test --project=logged-out (playwright.config.ts),
+#             npx playwright merge-reports.
+#   Reads:    playwright.config.ts (projects, retries, workers, failOnFlakyTests
+#             on CI). The config's `reporter` list is REPLACED here by
+#             `--reporter=blob` (shards) and `--reporter=html,junit` (merge).
+#   Writes:   artifacts blob-report-1, blob-report-2 (1 day),
+#             playwright-report and junit-results (14 days).
+#
+# History (14 Dec 2026, PR #20): a test broken on purpose showed CI kept no
+# evidence (the trace path in the log pointed at the deleted runner); the
+# first upload step was skipped on the red run until it got
+# `if: ${{ !cancelled() }}`.
 # =============================================================================
 
 # The name shown in the PR's "Checks" section.
@@ -16,11 +41,22 @@ on:
   pull_request:
     branches: [main]
 
-# WHAT to run: one job called `test`.
+# WHAT to run: two jobs, `test` (the shards) and `merge-reports`.
 jobs:
   test:
     # The machine type: GitHub's latest Ubuntu Linux (fresh and empty each run).
     runs-on: ubuntu-latest
+    # Run this job more than once, with different values (a "matrix").
+    strategy:
+      # GitHub's default (true) CANCELS the other shard as soon as one fails,
+      # and its results would be lost. false = let every shard finish.
+      fail-fast: false
+      matrix:
+        # One copy of the job per value: 2 values → 2 machines at once.
+        # GitHub shows them as `test (1, 2)` and `test (2, 2)`.
+        shardIndex: [1, 2]
+        # How many shards in total (one value, so it doesn't add copies).
+        shardTotal: [2]
     steps:
       # `uses:` = run a ready-made action someone published (`@v4` = version 4).
       # Download this repo's code onto the runner.
@@ -45,4 +81,80 @@ jobs:
       # `dependencies`, `setup` doesn't run at all here.
       # Gap: home.spec.ts (logged-in) doesn't run in CI until CI gets its own
       # Salesforce login (lesson CI-02).
-      - run: npx playwright test --project=logged-out
+      # `--shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}`: `${{ }}` =
+      # GitHub fills in the value, so machine 1 runs `--shard=1/2` and machine 2
+      # `--shard=2/2`: "of the full test list, run my share" (14 Dec: 7 + 6 = 13).
+      # `--reporter=blob`: write raw results to blob-report/ instead of the
+      # config's HTML + JUnit (each machine has only half the results; the
+      # merge job builds the real reports from both blobs).
+      - run: npx playwright test --project=logged-out --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }} --reporter=blob
+      # Keep this shard's raw results so the merge job can combine them.
+      - uses: actions/upload-artifact@v4
+        # GitHub skips every step after a failed one by default; this runs the
+        # upload even when tests failed (only not if the run was cancelled).
+        # `!` = NOT. A red run is exactly when the results are needed.
+        if: ${{ !cancelled() }}
+        with:
+          # One name per shard (blob-report-1, blob-report-2): two uploads in
+          # one run can't share a name.
+          name: blob-report-${{ matrix.shardIndex }}
+          # The folder the blob reporter writes to.
+          path: blob-report/
+          # Only needed until the merge job, minutes later.
+          retention-days: 1
+
+  # Second job: combine the shards' blob reports into one HTML report + one JUnit file.
+  merge-reports:
+    # Start only after every `test` job (both shards) has finished.
+    needs: [test]
+    # Jobs follow the same rule as steps: after a failed job, the jobs that
+    # need it are skipped. This runs the merge anyway, so a red run still
+    # gets its report.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      # Same set-up as the test job: code, Node, packages (merge-reports is
+      # part of Playwright). No browsers: this job runs no tests.
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      # Download every shard's blob artifact into ONE folder.
+      - uses: actions/download-artifact@v4
+        with:
+          # `*` = any ending: blob-report-1 and blob-report-2.
+          pattern: blob-report-*
+          # Put the files from both artifacts in one folder (not a subfolder each).
+          merge-multiple: true
+          path: all-blob-reports/
+      # Build ONE HTML report (playwright-report/) and ONE JUnit file from all
+      # shards. `--reporter=html,junit` gives reporter NAMES only, so the
+      # config's `outputFile` for junit doesn't apply here; without the
+      # environment variable below, the XML would print into the log instead
+      # of a file. (Same as typing on a Mac:
+      # PLAYWRIGHT_JUNIT_OUTPUT_FILE=results/junit.xml npx playwright merge-reports ...)
+      - run: npx playwright merge-reports --reporter=html,junit ./all-blob-reports
+        # `env:` = environment variables for this one command (NAME: value).
+        env:
+          PLAYWRIGHT_JUNIT_OUTPUT_FILE: results/junit.xml
+      # Keep the merged HTML report (with traces and screenshots of failed tests).
+      # `name:` on the `-` line = the step's label on GitHub; `name:` under
+      # `with:` = the artifact's name.
+      - name: Playwright report
+        uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report
+          path: playwright-report/
+          # Long enough to investigate a red build; storage doesn't pile up.
+          retention-days: 14
+      # Keep the JUnit XML: the standard results file test-management tools
+      # import (one <testcase> per test, <failure> inside a failed one).
+      - name: JUnit report
+        uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: junit-results
+          path: results/junit.xml
+          retention-days: 14

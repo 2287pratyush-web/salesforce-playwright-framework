@@ -2,12 +2,14 @@
 # .gitignore: files Git must never track or push to GitHub.
 # Check why a file is hidden: git check-ignore -v <file>
 
-# Playwright: installed packages, run output (results, reports) and
-# playwright/.auth/ = the saved logins (key cards). Those hold LIVE sessions.
+# Playwright: installed packages, run output (results, reports; /results/ =
+# the JUnit XML file) and playwright/.auth/ = the saved logins (key cards).
+# Those hold LIVE sessions.
 node_modules/
 /test-results/
 /playwright-report/
 /blob-report/
+/results/
 /playwright/.cache/
 /playwright/.auth/
 # macOS

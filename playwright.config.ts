@@ -12,7 +12,9 @@
 //   Runs:      setup → tests/auth.setup.ts; logged-out → tests/logged-out/;
 //              logged-in → tests/logged-in/ (after setup, with the key card).
 //   Used by:   every `npx playwright test` run, locally and in CI
-//              (.github/workflows/playwright.yml runs --project=logged-out).
+//              (.github/workflows/playwright.yml runs --project=logged-out
+//              as 2 shards with --reporter=blob, which replaces the
+//              `reporter` list below; its merge job builds HTML + JUnit).
 //   baseURL is used by every goto() with a path (home.spec.ts, AccountPage,
 //   OpportunityPage); the key-card path must match the one auth.setup.ts writes.
 // =============================================================================
@@ -83,11 +85,25 @@ export default defineConfig({
   // More machines = sharding: `--shard=1/2` on machine 1, `--shard=2/2` on
   // machine 2 (each runs its share), then `merge-reports` joins their blob
   // reports into one HTML report. Worth it only for a long suite: every shard
-  // repeats the set-up (install, login).
+  // repeats the set-up (install, login). CI runs 2 shards of the logged-out
+  // tests (see .github/workflows/playwright.yml), mainly to show the pattern.
   workers: process.env.CI ? 1 : undefined,
 
-  // After the run, build the HTML report (open it with `npx playwright show-report`).
-  reporter: 'html',
+  // What Playwright writes after a run. A LIST = several reports from one run:
+  //   ['html']  → playwright-report/, a web page for people investigating
+  //               (open it with `npx playwright show-report`).
+  //   ['junit', { outputFile: ... }] → results/junit.xml, the standard
+  //               machine-readable results file that Zephyr, Xray and GitLab
+  //               import (one <testcase> per test, <failure> in a failed one).
+  // Each [ ] = one reporter: its name, then an optional { settings } object.
+  // `--reporter=...` on the command line REPLACES this whole list and keeps
+  // names only (no outputFile): `--reporter=list` prints one line per test;
+  // CI's shards use `--reporter=blob`, and its merge job passes the JUnit file
+  // path through the PLAYWRIGHT_JUNIT_OUTPUT_FILE environment variable.
+  reporter: [
+    ['html'],
+    ['junit', { outputFile: 'results/junit.xml' }],
+  ],
 
   // Settings shared by EVERY project below (a project can add or override them).
   use: {
