@@ -81,7 +81,7 @@ playwright.config.ts   projects, retries, reporters, baseURL from .env
 - **Unique test data per test** (`utils/names.ts`: `uniqueName('PW Account')` → `PW Account 3f9a2c1e`). A timestamp alone wasn't enough: in a parallel run, two tests created Accounts in the same millisecond with the same name, and the lookup found both.
 - Locators follow a priority list: role → label → text → test ID → CSS/XPath only as a last resort. We use role and name (`getByRole`), not XPath, because XPath depends on the page's structure, which changes with page loads and Salesforce releases.
 - No hard waits (`waitForTimeout`): actions auto-wait and assertions retry.
-- **No org details in the code.** The org address and CLI alias come from a git-ignored `.env` file (see `.env.example`); tests use paths only (`page.goto('/lightning/page/home')`), so the same tests run against Dev or UAT by changing configuration.
+- **No org details in the code.** The org address and CLI alias come from a git-ignored `.env` file (see `.env.example`); tests use paths only (`page.goto('/lightning/page/home')`), so the same tests can run against Dev or UAT by changing configuration (run against the Dev org only so far; switching to a UAT org is on the roadmap).
 
 **Documentation that can't drift** (`tools/check-comments.mjs`)
 
@@ -131,6 +131,7 @@ npx playwright show-report ~/Downloads/ci-report
 - [x] Parallel runs and sharding: workers measured, `fullyParallel`, serial mode, two shards merged into one report (locally)
 - [x] Reporting in CI: HTML report + traces and JUnit XML kept as artifacts even on failure; two shards on CI merged into one report
 - [ ] CI logs in to Salesforce, so logged-in tests run on every PR
+- [ ] Run the same suite against a second (UAT) org by switching `.env` only
 
 ## Security
 
