@@ -2,8 +2,9 @@
 // seed.spec.ts: the starting point for the Playwright Test Agents
 // -----------------------------------------------------------------------------
 // The agents (planner, generator, healer) are AI helpers that work in a real
-// browser. Before they start, Playwright runs this test and leaves its page
-// open, so the agent begins logged in, on the Leads list.
+// browser. Before the planner or generator starts, Playwright runs this test and
+// leaves its page open, so the agent begins logged in, on the Leads list. (The
+// healer doesn't need it: it starts from the failing test itself.)
 // Think of it as the Preconditions line of a manual test case.
 //
 // Two jobs:

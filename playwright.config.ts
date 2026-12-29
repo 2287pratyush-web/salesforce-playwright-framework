@@ -15,8 +15,8 @@
 //              (.github/workflows/playwright.yml runs --project=logged-out
 //              as 2 shards with --reporter=blob, which replaces the
 //              `reporter` list below; its merge job builds HTML + JUnit).
-//   baseURL is used by every goto() with a path (home.spec.ts, AccountPage,
-//   OpportunityPage); the key-card path must match the one auth.setup.ts writes.
+//   baseURL is used by every goto() with a path (AccountPage, OpportunityPage,
+//   LeadPage, home, seed and api-data specs); the key-card path must match the one auth.setup.ts writes.
 // =============================================================================
 
 // `defineConfig` = a helper that gives VS Code autocomplete for every setting.
@@ -28,7 +28,7 @@ import { defineConfig, devices } from '@playwright/test';
 // Node doesn't read `.env` by itself: the `dotenv` package reads each
 // NAME=value line and puts it into `process.env` (Node's list of environment
 // variables), so `process.env.SF_BASE_URL` works anywhere below.
-// Proof it ran: the run starts with "injected env (1) from .env" (1 variable read).
+// Proof it ran: the run starts with "injected env (2) from .env" (2 variables read).
 import dotenv from 'dotenv';
 // `path` = Node's built-in tool for building file paths safely.
 import path from 'path';
@@ -115,8 +115,8 @@ export default defineConfig({
     // Playwright adds the address in front: "baseURL + /lightning/page/home".
     // Switch orgs (Dev → UAT) by changing `.env`, not the tests.
     // Same pattern as `retries` above reading `process.env.CI`.
-    // Used by every goto() with a path: home.spec.ts, AccountPage.goto(),
-    // OpportunityPage.goto(). Not by LoginPage.goto() (a full address).
+    // Used by every goto() with a path: the Account, Opportunity and Lead page
+    // objects, and the home, seed and api-data specs. Not by LoginPage.goto() (a full address).
     baseURL: process.env.SF_BASE_URL,
 
     // Record a trace (a replayable recording of the test) only when a failed

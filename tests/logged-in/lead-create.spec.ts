@@ -1,7 +1,7 @@
 // =============================================================================
 // lead-create.spec.ts: create a Lead with only the required fields
 // -----------------------------------------------------------------------------
-// The main path for Leads: if this breaks, nobody can add one.
+// The main path for Leads: if this breaks, nobody can add one on the screen.
 // spec: specs/create-lead.md, scenario 1.4
 // seed: tests/logged-in/seed.spec.ts
 //
