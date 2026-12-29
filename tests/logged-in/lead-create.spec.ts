@@ -29,7 +29,9 @@ test('creates a Lead with only the required fields', async ({ page, leadPage, le
 
     // 1. Open the New Lead form from the Leads list.
     await leadPage.goto();
+    // Click New.
     await leadPage.openNewForm();
+    // The form is open.
     await expect(leadPage.formHeading).toBeVisible();
     // Salesforce fills in the status; the user doesn't have to.
     await expect(leadPage.statusBox).toContainText('Open - Not Contacted');

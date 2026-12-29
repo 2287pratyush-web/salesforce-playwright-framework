@@ -21,6 +21,8 @@
 //      the answer is 201 (= created) and returns the new Id.
 //   3. After the test, deleteAccount(request, id) sends a DELETE for that Id
 //      and checks the answer is 204 (= deleted, nothing sent back).
+// The `leadName` fixture uses only the last helper, deleteLeadByName: the TEST
+// creates that Lead on the screen, so it is found by name and then deleted.
 // getSession() is also exported on its own: the negative tests use it to get
 // the address (and, where wanted, the real token) for requests that are
 // MEANT to be refused, which createAccount would not let them send.
@@ -200,23 +202,30 @@ export async function deleteLeadByName(request: APIRequestContext, lastName: str
     const { accessToken, instanceUrl, apiVersion } = getSession();
     // The start of every address below, and the key sent with each request.
     const api = `${instanceUrl}/services/data/v${apiVersion}`;
+    // "Authorization: Bearer <token>", as in createAccount.
     const headers = { Authorization: `Bearer ${accessToken}` };
-    // SOQL = Salesforce's query language. A quote inside the name is written \'.
+    // Make the name safe to put between quotes in a query: a quote inside it must
+    // be written \' (e.g. O'Brien → O\'Brien), and a backslash \\.
     const safeName = lastName.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    // SOQL = Salesforce's query language: "give me the Id of every Lead with this
+    // last name".
     const soql = `SELECT Id FROM Lead WHERE LastName = '${safeName}'`;
 
     // Stop looking at this moment: now + 10 seconds (10_000 ms).
     const stopAt = Date.now() + 10_000;
     // Look, and look again every second, until it is found or time is up.
     while (true) {
+        // Send the query. `params` puts it in the address as ?q=SELECT…
         const found = await request.get(`${api}/query`, { headers, params: { q: soql } });
         // 200 = OK, here is the answer.
         expect(found.status()).toBe(200);
         // One entry per Lead found; an empty list means none (yet).
         const { records } = await found.json();
+        // Names are unique per test, so this is normally one Lead.
         for (const record of records) {
-            // Delete that Lead by its Id. 204 = deleted, nothing sent back.
+            // Delete that Lead by its Id.
             const deleted = await request.delete(`${api}/sobjects/Lead/${record.Id}`, { headers });
+            // 204 = deleted, nothing sent back.
             expect(deleted.status()).toBe(204);
         }
         // Found and deleted, or out of time: finished.

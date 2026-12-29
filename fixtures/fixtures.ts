@@ -21,6 +21,9 @@
 // creates an Account through the API before the test and deletes it after,
 // even when the test fails (proven 12 Dec: test broken on purpose → red, and
 // the Account count in the org stayed the same).
+// leadName cleans up too, but by NAME: the test creates the Lead on the screen,
+// so the fixture never gets its Id. It hands out the name before the test and
+// deletes the Lead with that name after it.
 //
 // HOW IT'S LINKED
 //   Imports:   the four page objects from pages/; createAccount, deleteAccount and
@@ -131,9 +134,16 @@ export const test = base.extend<MyFixtures>({
         await use(new LeadPage(page));
     },
 
-    // leadName: a unique last name for a Lead the TEST will create on the screen.
+    // How to build the `leadName` fixture: a unique last name for a Lead the TEST
+    // creates on the screen, plus the clean-up.
+    // Order for a test that asks for `{ leadPage, leadName }`:
+    //   1. a unique name is made, e.g. "PW Lead 3f9a2c1e"
+    //   2. `use(name)` hands it to the test; the test creates the Lead
+    //   3. pass OR fail, deleteLeadByName finds the Lead by that name and
+    //      deletes it. If the test never reached Save, it finds nothing after
+    //      10 seconds and that's fine.
     leadName: async ({ request }, use) => {
-        // Before the test: make the name.
+        // Unique per test, so clean-up can never delete another test's Lead.
         const name = uniqueName('PW Lead');
         // Hand it to the test and wait here until the test finishes.
         await use(name);
