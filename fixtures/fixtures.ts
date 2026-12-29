@@ -23,8 +23,8 @@
 // the Account count in the org stayed the same).
 //
 // HOW IT'S LINKED
-//   Imports:   the three page objects from pages/; createAccount/deleteAccount
-//              from utils/salesforceApi.ts; uniqueName from utils/names.ts.
+//   Imports:   the four page objects from pages/; createAccount, deleteAccount and
+//              deleteLeadByName from utils/salesforceApi.ts; uniqueName from utils/names.ts.
 //   Used by:   every test file that writes
 //              `import { test, expect } from '../../fixtures/fixtures'`:
 //                loginPage       → tests/logged-out/login-page.spec.ts
@@ -32,6 +32,7 @@
 //                opportunityPage → tests/logged-in/opportunity.spec.ts
 //                testAccount     → tests/logged-in/api-data.spec.ts
 //                (only `test`/`expect`; `request` is built in) → tests/logged-in/api-negative.spec.ts
+//                leadPage, leadName → tests/logged-in/lead-create.spec.ts
 //                (only `test`/`expect`) → tests/logged-in/seed.spec.ts
 //   A test gets a fixture just by naming it: `async ({ page, accountPage }) =>`.
 // =============================================================================
@@ -44,9 +45,10 @@ import { LoginPage } from '../pages/LoginPage';
 // The record-page objects (one `../`: fixtures/ sits next to pages/).
 import { AccountPage } from '../pages/AccountPage';         // for the accountPage fixture
 import { OpportunityPage } from '../pages/OpportunityPage'; // for the opportunityPage fixture
+import { LeadPage } from '../pages/LeadPage';               // for the leadPage fixture
 // API helpers (create/delete an Account with one REST call each) and the
-// unique-name helper, both used by the testAccount fixture below.
-import { createAccount, deleteAccount } from '../utils/salesforceApi'; // POST 201 / DELETE 204
+// unique-name helper, used by the testAccount and leadName fixtures below.
+import { createAccount, deleteAccount, deleteLeadByName } from '../utils/salesforceApi'; // POST 201 / DELETE 204 / find by name + DELETE
 import { uniqueName } from '../utils/names';                            // "PW API Account 3f9a2c1e"
 
 // A TypeScript type: the list of our fixtures and what each one gives the test.
@@ -58,6 +60,8 @@ type MyFixtures = {
     // testAccount gives the test an object with two values: the new record's
     // Id and its name. The test reads them with a dot: testAccount.id / .name
     testAccount: { id: string; name: string };
+    leadPage: LeadPage;               // a LeadPage (not navigated)
+    leadName: string;                 // a unique last name; its Lead is deleted afterwards
 };
 
 // `base.extend<MyFixtures>({...})` = "take Playwright's normal test and add our
@@ -119,6 +123,22 @@ export const test = base.extend<MyFixtures>({
 
         // Clean-up: delete exactly the record this fixture created.
         await deleteAccount(request, id);
+    },
+
+    // Same for Leads: builds a LeadPage (pages/LeadPage.ts) for the test's tab.
+    leadPage: async ({ page }, use) => {
+        // Build it for this tab and hand it straight to the test (no clean-up).
+        await use(new LeadPage(page));
+    },
+
+    // leadName: a unique last name for a Lead the TEST will create on the screen.
+    leadName: async ({ request }, use) => {
+        // Before the test: make the name.
+        const name = uniqueName('PW Lead');
+        // Hand it to the test and wait here until the test finishes.
+        await use(name);
+        // After the test, pass or fail: find the Lead by that name and delete it.
+        await deleteLeadByName(request, name);
     },
 
 });
