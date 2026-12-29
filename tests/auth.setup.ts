@@ -15,6 +15,11 @@
 //
 // It runs ONCE per test run, before the logged-in tests (see `dependencies`).
 //
+// History (29 Dec 2026): this step failed on "Change Your Password" although no
+// password is ever typed here. The user's password had expired, and Salesforce
+// showed that page after opening the login link. Fix: change the password in
+// the org, not the code.
+//
 // HOW IT'S LINKED
 //   Run by:    the `setup` project in playwright.config.ts (testMatch .setup.ts).
 //   Reads:     SF_ORG_ALIAS from .env (loaded by dotenv in playwright.config.ts).

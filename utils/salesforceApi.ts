@@ -21,6 +21,8 @@
 //      the answer is 201 (= created) and returns the new Id.
 //   3. After the test, deleteAccount(request, id) sends a DELETE for that Id
 //      and checks the answer is 204 (= deleted, nothing sent back).
+// The `leadName` fixture uses only the last helper, deleteLeadByName: the TEST
+// creates that Lead on the screen, so it is found by name and then deleted.
 // getSession() is also exported on its own: the negative tests use it to get
 // the address (and, where wanted, the real token) for requests that are
 // MEANT to be refused, which createAccount would not let them send.
@@ -33,7 +35,9 @@
 // HOW IT'S LINKED
 //   Used by:   fixtures/fixtures.ts → the `testAccount` fixture (createAccount
 //              before the test, deleteAccount after `use`), which
-//              tests/logged-in/api-data.spec.ts asks for;
+//              tests/logged-in/api-data.spec.ts asks for; and the `leadName`
+//              fixture (deleteLeadByName after `use`), which
+//              tests/logged-in/lead-create.spec.ts asks for;
 //              tests/logged-in/api-negative.spec.ts → getSession() only, to
 //              send deliberately bad requests (400 / 401 / 404) itself.
 //   Calls:     the Salesforce CLI (`sf`), twice, through Node's execSync;
@@ -99,7 +103,7 @@ function sfJson(command: string) {
 //     apiVersion were undefined, so the address became
 //     "undefined/services/data/vundefined/…" → 404 Not Found.
 //   - fix: run both and take each value from the command that has it.
-// Called by: createAccount() and deleteAccount() below, and by
+// Called by: createAccount(), deleteAccount() and deleteLeadByName() below, and by
 // tests/logged-in/api-negative.spec.ts (`export` lets other files import it),
 // which sends deliberately BAD requests the helpers would refuse to send.
 export function getSession(): Session {
@@ -180,4 +184,53 @@ export async function deleteAccount(request: APIRequestContext, id: string): Pro
 
     // 204 = deleted. 404 here would mean the record was already gone.
     expect(response.status()).toBe(204);
+}
+
+// ---- deleteLeadByName: find a Lead by its last name, then delete it ---------
+// Why by name and not by Id: the test creates this Lead on the screen, so its Id
+// is only known AFTER the save. If the test fails right after clicking Save, there
+// is no Id to use. The name is known BEFORE the click, so it always works.
+// (Proven 29 Dec 2026: the first version read the Id from the page address, and a
+// test that failed early left its Lead in the org.)
+// Why it looks more than once: after a failed test, Salesforce may still be busy
+// saving. It looks for up to 10 seconds. After a passed test the Lead is there on
+// the first look, so nothing is slowed down.
+// Finding nothing is not an error: the test may have failed before Save.
+// Called by: the `leadName` fixture in fixtures/fixtures.ts (after `use`).
+export async function deleteLeadByName(request: APIRequestContext, lastName: string): Promise<void> {
+    // Key, org address and API version (from memory after the first call).
+    const { accessToken, instanceUrl, apiVersion } = getSession();
+    // The start of every address below, and the key sent with each request.
+    const api = `${instanceUrl}/services/data/v${apiVersion}`;
+    // "Authorization: Bearer <token>", as in createAccount.
+    const headers = { Authorization: `Bearer ${accessToken}` };
+    // Make the name safe to put between quotes in a query: a quote inside it must
+    // be written \' (e.g. O'Brien → O\'Brien), and a backslash \\.
+    const safeName = lastName.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    // SOQL = Salesforce's query language: "give me the Id of every Lead with this
+    // last name".
+    const soql = `SELECT Id FROM Lead WHERE LastName = '${safeName}'`;
+
+    // Stop looking at this moment: now + 10 seconds (10_000 ms).
+    const stopAt = Date.now() + 10_000;
+    // Look, and look again every second, until it is found or time is up.
+    while (true) {
+        // Send the query. `params` puts it in the address as ?q=SELECT…
+        const found = await request.get(`${api}/query`, { headers, params: { q: soql } });
+        // 200 = OK, here is the answer.
+        expect(found.status()).toBe(200);
+        // One entry per Lead found; an empty list means none (yet).
+        const { records } = await found.json();
+        // Names are unique per test, so this is normally one Lead.
+        for (const record of records) {
+            // Delete that Lead by its Id.
+            const deleted = await request.delete(`${api}/sobjects/Lead/${record.Id}`, { headers });
+            // 204 = deleted, nothing sent back.
+            expect(deleted.status()).toBe(204);
+        }
+        // Found and deleted, or out of time: finished.
+        if (records.length > 0 || Date.now() > stopAt) return;
+        // Wait one second before looking again.
+        await new Promise((resolve) => setTimeout(resolve, 1_000));
+    }
 }

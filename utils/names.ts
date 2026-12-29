@@ -11,7 +11,8 @@
 // HOW IT'S LINKED
 //   Used by: tests/logged-in/account.spec.ts (`creates an Account`),
 //            tests/logged-in/opportunity.spec.ts (Account and Opportunity names),
-//            fixtures/fixtures.ts → the `testAccount` fixture ('PW API Account').
+//            fixtures/fixtures.ts → the `testAccount` fixture ('PW API Account')
+//            and the `leadName` fixture ('PW Lead').
 //   The name it returns is then handed to AccountPage.createAccount() /
 //   OpportunityPage.createOpportunity() (UI), or to createAccount() in
 //   utils/salesforceApi.ts (API), and the tests check for it on screen.

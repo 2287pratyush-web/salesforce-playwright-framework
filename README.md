@@ -19,13 +19,15 @@ Salesforce Lightning is hard to automate reliably: the page structure is generat
 **Page Object Model** (`pages/`)
 
 - One class per screen holds its locators and actions; tests say *what* they do (`accountPage.createAccount(name)`), the page object knows *how*. A changed button is a one-line fix. No assertions inside page objects.
-- `LoginPage`, `AccountPage` (`createAccount`) and `OpportunityPage` (`createOpportunity`, including the Account **lookup** and the Stage **picklist**).
+- `LoginPage`, `AccountPage` (`createAccount`), `LeadPage` (`fillAndSave`) and `OpportunityPage` (`createOpportunity`, including the Account **lookup** and the Stage **picklist**).
 
 **Fixtures** (`fixtures/fixtures.ts`)
 
 - Our own Playwright fixtures, added with `test.extend`. A test asks for `loginPage`, `accountPage` or `opportunityPage` by name and gets the page object already built, so set-up code lives in one place instead of being repeated in every test. Each fixture is built fresh for every test that asks for it, so tests stay independent.
 - `loginPage` also opens the login screen; the record-page fixtures don't navigate, because a test can ask for several and the test should decide where to go.
 - `testAccount` creates an Account **through the REST API** before the test and **deletes it after**, in the fixture's clean-up step (after `use`), so it runs even when the test fails. This was checked by breaking a test on purpose: it went red and the record was still deleted.
+
+- `leadName` gives the test a unique last name and, after the test, **finds that Lead by name and deletes it**. The name is known before Save, so clean-up still works when a test fails before the new record's Id is known.
 
 **Test data through the REST API** (`utils/salesforceApi.ts`)
 
@@ -40,8 +42,20 @@ Salesforce Lightning is hard to automate reliably: the page structure is generat
 - **Accounts** (`tests/logged-in/account.spec.ts`): the list view opens; **creates an Account** with a unique name and checks the record page.
 - **Account → Opportunity end to end** (`tests/logged-in/opportunity.spec.ts`): creates an Account, then an Opportunity for it through the Account lookup and Stage picklist, and checks the Opportunity page links to *that* Account.
 - **API set-up, UI check** (`tests/logged-in/api-data.spec.ts`): the `testAccount` fixture creates the Account through the API; the test opens its record page and checks the heading; the fixture deletes it afterwards.
+- **Create a Lead with only the required fields** (`tests/logged-in/lead-create.spec.ts`): the default status, the success message, the record page, the name and the company. Drafted by Playwright's agents and then reviewed (see *AI-assisted tests*).
+- **Leads list opens** (`tests/logged-in/seed.spec.ts`): also the starting point for the agents.
 - **Negative API tests** (`tests/logged-in/api-negative.spec.ts`): a missing required field returns 400 `REQUIRED_FIELD_MISSING`, a fake token 401 `INVALID_SESSION_ID`, an unknown record Id 404 `NOT_FOUND`. Each test checks the status code **and** the error code, because the same status can have different causes.
 - **Waiting demo on a fake slow page** (`tests/logged-out/flaky-demo.spec.ts`): web-first assertions and auto-waiting instead of hard sleeps, on a small made-up page with random delays.
+
+**AI-assisted tests** (Playwright Test Agents, run with Claude Code)
+
+Playwright ships three agents: a **planner** (explores the page and writes a plan), a **generator** (turns the plan into a test) and a **healer** (repairs a failing test). They were added with `npx playwright init-agents --loop=claude`; the definitions are in `.claude/agents/` and should be regenerated when Playwright is updated. Every output is reviewed by a person. What was learned on one feature, creating a Lead:
+
+- **Seed test in the right folder.** The generated seed file was saved where no project looks, so it was never found. In `tests/logged-in/` it starts the agents with the saved session.
+- **Plan reviewed first.** Of five proposed UI scenarios, two were chosen for the UI (one is automated so far), one belongs at the API level, and two were left out. The reasons are in `specs/create-lead.md`.
+- **A passing test can still have a gap.** The generated test passed, but its clean-up read the record Id from the page address, so a test that failed right after Save left its Lead in the org. Clean-up now goes by name.
+- **A healer can turn a run green without a fix.** Tried on a planted business-rule mismatch, the healer used by itself marked the whole test `test.fixme`: skipped, and the run passed. So: locator repairs go through normal review; a changed check, `fixme` or `skip` needs a person's decision and a defect number.
+- **Limits per run:** one browser action at a time, a maximum number of runs, a practice org and made-up data only.
 
 **Flaky tests: policy and demos**
 
@@ -62,6 +76,8 @@ Related tools, also demoed:
 
 ```
 pages/            page objects: one class per screen (locators + actions, no assertions)
+specs/            test plans in plain English, reviewed before code is written
+.claude/agents/   Playwright's planner, generator and healer definitions
 fixtures/         our Playwright fixtures (ready-made preconditions for tests)
 utils/            small helpers shared by tests (unique test-data names, REST API calls)
 tests/
@@ -123,13 +139,15 @@ npx playwright show-report ~/Downloads/ci-report
 - [x] Lightning locators and shadow DOM
 - [ ] Auto-waiting and web-first assertions: demo done; real Lightning spinners next, now that tests can log in
 - [ ] Login once per persona with saved sessions: admin persona done (setup project + CLI login link); more personas next
-- [x] Page Object Model: `LoginPage`, `AccountPage`, `OpportunityPage`
+- [x] Page Object Model: `LoginPage`, `AccountPage`, `OpportunityPage`, `LeadPage`
 - [x] Framework structure, fixtures, API test data: fixtures for all page objects, folder-based structure, REST API test data with clean-up in a fixture, negative API tests
 - [ ] More records through the API (Opportunity test still creates its Account through the UI); a separate browser-less `api` project
 - [x] First end-to-end test: Account → Opportunity, with a lookup and a picklist
 - [x] Flaky-test policy: retries with traces, flaky fails the build on CI, quarantine with a defect and a two-week limit, `test.step`, soft assertions, `expect.poll` and `toPass`
 - [x] Parallel runs and sharding: workers measured, `fullyParallel`, serial mode, two shards merged into one report (locally)
 - [x] Reporting in CI: HTML report + traces and JUnit XML kept as artifacts even on failure; two shards on CI merged into one report
+- [x] AI-assisted tests: planner, generator and healer agents tried on one feature, with review rules
+- [ ] Lead form: the "empty form is blocked" scenario from the plan; a rule in the agent set-up that business checks stay red
 - [ ] CI logs in to Salesforce, so logged-in tests run on every PR
 - [ ] Run the same suite against a second (UAT) org by switching `.env` only
 

@@ -19,6 +19,8 @@ node_modules/
 /playwright/.cache/
 # Saved logins (key cards): live sessions, never committed.
 /playwright/.auth/
+# Page snapshots and console logs saved while an AI agent uses the browser.
+/.playwright-mcp/
 # macOS
 .DS_Store
 # Secrets: never commit (.env holds org URLs and, later, credentials)
