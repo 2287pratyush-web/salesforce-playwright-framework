@@ -32,6 +32,7 @@
 //                opportunityPage → tests/logged-in/opportunity.spec.ts
 //                testAccount     → tests/logged-in/api-data.spec.ts
 //                (only `test`/`expect`; `request` is built in) → tests/logged-in/api-negative.spec.ts
+//                (only `test`/`expect`) → tests/logged-in/seed.spec.ts
 //   A test gets a fixture just by naming it: `async ({ page, accountPage }) =>`.
 // =============================================================================
 
