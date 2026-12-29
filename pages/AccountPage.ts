@@ -38,7 +38,7 @@ export class AccountPage {
     // The "Save" button on the New Account form.
     readonly saveButton: Locator;
 
-    // Runs once when a test writes `new AccountPage(page)`: stores the tab and
+    // Runs once, when the fixture writes `new AccountPage(page)`: stores the tab and
     // describes each element. Nothing is clicked or looked up yet.
     // `this` = "the object being built right now".
     constructor(page: Page) {

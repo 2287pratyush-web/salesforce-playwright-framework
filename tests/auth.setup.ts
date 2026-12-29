@@ -24,7 +24,7 @@
 //   Run by:    the `setup` project in playwright.config.ts (testMatch .setup.ts).
 //   Reads:     SF_ORG_ALIAS from .env (loaded by dotenv in playwright.config.ts).
 //   Writes:    playwright/.auth/admin.json, which the `logged-in` project loads
-//              into every test's browser (home, account, opportunity tests).
+//              into the browser of every test in tests/logged-in/.
 //   Needs:     the Salesforce CLI (`sf`) installed and logged in to that org.
 // =============================================================================
 

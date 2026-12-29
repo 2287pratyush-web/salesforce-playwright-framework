@@ -41,6 +41,7 @@ import { join, dirname, basename, resolve, relative } from 'node:path';
 
 // The repo root = the folder above tools/.
 const root = resolve(dirname(new URL(import.meta.url).pathname), '..');
+// The folders whose .ts files are checked.
 const folders = ['pages', 'fixtures', 'utils', 'tests'];
 
 // Collect every .ts file under a folder (including sub-folders).
@@ -53,6 +54,7 @@ function tsFiles(dir) {
     });
 }
 
+// Every file to check: the four folders plus the config file.
 const files = [...folders.flatMap((f) => tsFiles(join(root, f))), join(root, 'playwright.config.ts')]
     .filter((f) => existsSync(f));
 
@@ -67,10 +69,14 @@ function header(text) {
     return out.join('\n');
 }
 
+// Every problem found is added here and printed together at the end.
 const problems = [];
+// A short path for messages, e.g. pages/LeadPage.ts.
 const rel = (f) => relative(root, f);
+// Each file's text, read once and looked up by its path.
 const texts = new Map(files.map((f) => [f, readFileSync(f, 'utf8')]));
 
+// Run the five checks on every file.
 for (const [file, text] of texts) {
     const head = header(text);
     const lines = text.split('\n');
@@ -90,6 +96,7 @@ for (const [file, text] of texts) {
         }
     }
 
+    // Checks 3 to 5 look at one line at a time.
     lines.forEach((line, i) => {
         const where = `${rel(file)}:${i + 1}`;
 
@@ -116,6 +123,7 @@ for (const [file, text] of texts) {
     });
 }
 
+// Any problem: print the list and exit with 1, so the commit or CI step fails.
 if (problems.length) {
     console.error(`check-comments: ${problems.length} problem(s)\n` + problems.map((p) => `  - ${p}`).join('\n'));
     process.exit(1);

@@ -23,7 +23,7 @@ Salesforce Lightning is hard to automate reliably: the page structure is generat
 
 **Fixtures** (`fixtures/fixtures.ts`)
 
-- Our own Playwright fixtures, added with `test.extend`. A test asks for `loginPage`, `accountPage` or `opportunityPage` by name and gets the page object already built, so set-up code lives in one place instead of being repeated in every test. Each fixture is built fresh for every test that asks for it, so tests stay independent.
+- Our own Playwright fixtures, added with `test.extend`. A test asks for `loginPage`, `accountPage`, `opportunityPage` or `leadPage` by name and gets the page object already built, so set-up code lives in one place instead of being repeated in every test. Each fixture is built fresh for every test that asks for it, so tests stay independent.
 - `loginPage` also opens the login screen; the record-page fixtures don't navigate, because a test can ask for several and the test should decide where to go.
 - `testAccount` creates an Account **through the REST API** before the test and **deletes it after**, in the fixture's clean-up step (after `use`), so it runs even when the test fails. This was checked by breaking a test on purpose: it went red and the record was still deleted.
 

@@ -32,7 +32,7 @@ export class LoginPage {
     readonly loginButton: Locator;     // the Log In button (enterUsername; test 1)
     readonly forgotPasswordLink: Locator; // the "Forgot Your Password?" link (test 2)
 
-    // The constructor runs once when a test writes `new LoginPage(page)`.
+    // The constructor runs once, when the fixture writes `new LoginPage(page)`.
     // It receives the test's browser tab and stores the locators.
     // `this` = "the object being built right now".
     constructor(page: Page) {

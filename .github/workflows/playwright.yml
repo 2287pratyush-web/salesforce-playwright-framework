@@ -86,8 +86,8 @@ jobs:
       # Why: this runner has never logged in to Salesforce, so the `setup`
       # project's login step would fail. Because `logged-out` has no
       # `dependencies`, `setup` doesn't run at all here.
-      # Gap: home.spec.ts (logged-in) doesn't run in CI until CI gets its own
-      # Salesforce login (lesson CI-02).
+      # Gap: none of the tests in tests/logged-in/ run in CI until CI gets its
+      # own Salesforce login (on the README roadmap).
       # `--shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}`: `${{ }}` =
       # GitHub fills in the value, so machine 1 runs `--shard=1/2` and machine 2
       # `--shard=2/2`: "of the full test list, run my share" (14 Dec: 7 + 6 = 13).

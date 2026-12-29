@@ -54,7 +54,7 @@ test('creates an Account', async ({ page, accountPage }) => {
     // Opens the Accounts list (a path: `baseURL` adds the org address).
     await accountPage.goto();
     // One call = New → type the name → Save (see pages/AccountPage.ts).
-    // The Opportunity test will reuse the same line.
+    // opportunity.spec.ts step 1 uses the same method.
     await accountPage.createAccount(accountName);
     // The check stays in the test, not the page object: the page object does
     // things, the test decides what counts as a pass. The heading shows our

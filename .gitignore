@@ -23,7 +23,7 @@ node_modules/
 /.playwright-mcp/
 # macOS
 .DS_Store
-# Secrets: never commit (.env holds org URLs and, later, credentials)
+# Secrets: never commit (.env holds the org address and the CLI alias)
 .env
 .env.*
 # Exception: `!` = "do NOT ignore this one". Must come AFTER the `.env.*` rule

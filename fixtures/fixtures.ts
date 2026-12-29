@@ -154,5 +154,5 @@ export const test = base.extend<MyFixtures>({
 });
 
 // Re-export `expect`, so a test needs only one import line:
-// import { test, expect } from '../fixtures/fixtures';
+// import { test, expect } from '../../fixtures/fixtures';
 export { expect } from '@playwright/test';
